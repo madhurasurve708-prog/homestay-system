@@ -5,7 +5,7 @@ import {
   CalendarDays,
   CalendarPlus,
   ClipboardCheck,
-  HelpCircle,
+  Globe,
   LayoutDashboard,
   MapPin,
   Menu,
@@ -16,6 +16,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
+import { useTranslation } from '../i18n/LanguageContext';
 import type { NavSection, PropertySettings } from '../types/hms';
 import { formatFullDate, getTodayISO } from '../utils/dateUtils';
 
@@ -28,32 +29,32 @@ interface LayoutProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: {
-  id: NavSection;
-  label: string;
-  sublabel: string;
-  icon: React.FC<{ className?: string }>;
-}[] = [
-  { id: 'dashboard', label: "1. Today's Summary", sublabel: 'See all rooms & hotel counts', icon: LayoutDashboard },
-  { id: 'rooms', label: '2. All 15 Rooms', sublabel: 'Room 101 to 115 prices & status', icon: BedDouble },
-  { id: 'checkin', label: '3. Check In & Out', sublabel: 'Give room keys & take bills', icon: UserCheck },
-  { id: 'bookings', label: '4. Bookings List', sublabel: 'Phone, WhatsApp & online guests', icon: ClipboardCheck },
-  { id: 'calendar', label: '5. Date Calendar', sublabel: 'See which days are free or full', icon: CalendarDays },
-  { id: 'billing', label: '6. Food & Bills', sublabel: 'Add meals, tea & print guest bill', icon: ReceiptIndianRupee },
-  { id: 'reports', label: '7. Money Reports', sublabel: 'Daily & monthly collection', icon: BarChart3 },
-  { id: 'settings', label: '8. Hotel Info', sublabel: 'Address, phone & photos', icon: Settings },
-];
-
 export const Layout: React.FC<LayoutProps> = ({
   activeSection,
   onNavigate,
   onOpenNewBooking,
   onResetDemo,
-  settings,
   children,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { language, setLanguage, t } = useTranslation();
   const today = getTodayISO();
+
+  const NAV_ITEMS: {
+    id: NavSection;
+    labelKey: string;
+    sublabelKey: string;
+    icon: React.FC<{ className?: string }>;
+  }[] = [
+    { id: 'dashboard', labelKey: 'nav.dashboard', sublabelKey: 'nav.dashboardSub', icon: LayoutDashboard },
+    { id: 'rooms', labelKey: 'nav.rooms', sublabelKey: 'nav.roomsSub', icon: BedDouble },
+    { id: 'checkin', labelKey: 'nav.checkin', sublabelKey: 'nav.checkinSub', icon: UserCheck },
+    { id: 'bookings', labelKey: 'nav.bookings', sublabelKey: 'nav.bookingsSub', icon: ClipboardCheck },
+    { id: 'calendar', labelKey: 'nav.calendar', sublabelKey: 'nav.calendarSub', icon: CalendarDays },
+    { id: 'billing', labelKey: 'nav.billing', sublabelKey: 'nav.billingSub', icon: ReceiptIndianRupee },
+    { id: 'reports', labelKey: 'nav.reports', sublabelKey: 'nav.reportsSub', icon: BarChart3 },
+    { id: 'settings', labelKey: 'nav.settings', sublabelKey: 'nav.settingsSub', icon: Settings },
+  ];
 
   const currentNav = NAV_ITEMS.find((item) => item.id === activeSection);
 
@@ -65,35 +66,61 @@ export const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div className="flex min-h-screen bg-[#faf8f5] text-stone-900 font-sans">
-      {/* Desktop Sidebar with clear large items */}
+      {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-72 lg:shrink-0 lg:flex-col lg:border-r lg:border-stone-200/80 lg:bg-[#0f292e] lg:text-stone-100">
-        <div className="border-b border-white/10 px-5 py-5">
+        <div className="border-b border-white/10 px-5 py-5 space-y-3.5">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-300 ring-2 ring-amber-400/30">
               <Sun className="h-6 w-6" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h1 className="truncate font-display text-lg font-bold tracking-tight text-white">
-                {settings.propertyName}
+                {t('common.hotelName')}
               </h1>
               <p className="flex items-center gap-1 text-xs text-amber-200 font-medium">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-                {settings.city}, Maharashtra
+                {t('common.location')}
               </p>
             </div>
           </div>
-          <div className="mt-3 flex items-center justify-between rounded-xl bg-white/10 px-3.5 py-1.5 text-xs text-stone-200">
-            <span className="font-bold text-amber-300">Easy Hotel System</span>
-            <span className="rounded-full bg-amber-400/25 px-2 py-0.5 text-[11px] font-bold text-amber-200">
-              Sample Demo
+
+          {/* Bilingual Language Switcher */}
+          <div className="flex items-center justify-between rounded-xl bg-white/10 p-1 text-xs">
+            <span className="flex items-center gap-1.5 px-2 font-bold text-amber-300">
+              <Globe className="h-3.5 w-3.5" />
+              Language:
             </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                  language === 'en'
+                    ? 'bg-amber-400 text-stone-950 shadow-xs'
+                    : 'text-stone-300 hover:text-white'
+                }`}
+              >
+                English
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('mr')}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                  language === 'mr'
+                    ? 'bg-amber-400 text-stone-950 shadow-xs'
+                    : 'text-stone-300 hover:text-white'
+                }`}
+              >
+                मराठी
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Clear Step-by-Step Navigation */}
+        {/* Navigation List */}
         <nav className="flex-1 space-y-1.5 overflow-y-auto px-3.5 py-4">
           <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-teal-200/70">
-            Main Pages (Click Any Page)
+            {t('nav.mainPages')}
           </p>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -103,7 +130,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => handleSelect(item.id)}
-                className={`flex w-full items-center gap-3.5 rounded-xl px-3.5 py-3 text-left transition-all ${
+                className={`flex w-full items-center gap-3.5 rounded-xl px-3.5 py-3 text-left transition-all cursor-pointer ${
                   active
                     ? 'bg-white text-[#0f292e] shadow-md font-bold'
                     : 'text-stone-200 hover:bg-white/10 hover:text-white'
@@ -117,13 +144,13 @@ export const Layout: React.FC<LayoutProps> = ({
                   <Icon className="h-4 w-4" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold leading-tight">{item.label}</p>
+                  <p className="text-sm font-bold leading-tight">{t(item.labelKey)}</p>
                   <p
                     className={`truncate text-xs ${
                       active ? 'text-stone-600 font-medium' : 'text-stone-400'
                     }`}
                   >
-                    {item.sublabel}
+                    {t(item.sublabelKey)}
                   </p>
                 </div>
               </button>
@@ -136,18 +163,18 @@ export const Layout: React.FC<LayoutProps> = ({
           <button
             type="button"
             onClick={onOpenNewBooking}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#c27d38] px-4 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#b06d2c] active:scale-[0.98]"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#c27d38] px-4 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#b06d2c] active:scale-[0.98] cursor-pointer"
           >
             <CalendarPlus className="h-5 w-5" />
-            + Book a Room Now
+            {t('common.bookRoomNow')}
           </button>
           <button
             type="button"
             onClick={onResetDemo}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium text-stone-300 transition hover:bg-white/10 hover:text-white"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium text-stone-300 transition hover:bg-white/10 hover:text-white cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset to Sample Data
+            {t('common.resetData')}
           </button>
         </div>
       </aside>
@@ -159,27 +186,51 @@ export const Layout: React.FC<LayoutProps> = ({
             className="fixed inset-0 bg-stone-950/60 backdrop-blur-[2px]"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 flex w-80 max-w-[85vw] flex-col bg-[#0f292e] text-stone-100 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+          <div className="relative flex w-80 max-w-[85vw] flex-1 flex-col bg-[#0f292e] text-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 p-4">
               <div className="flex items-center gap-2.5">
-                <Sun className="h-6 w-6 text-amber-300" />
-                <div>
-                  <p className="font-display text-base font-bold text-white">
-                    {settings.propertyName}
-                  </p>
-                  <p className="text-xs text-amber-200">Malvan • Simple Menu</p>
-                </div>
+                <Sun className="h-6 w-6 text-amber-400" />
+                <span className="font-display text-base font-bold text-white truncate">
+                  {t('common.hotelName')}
+                </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg p-2 text-stone-300 hover:bg-white/10"
-                aria-label="Close navigation menu"
+                className="rounded-lg p-1.5 text-stone-300 hover:bg-white/10"
               >
                 <X className="h-6 w-6" />
               </button>
             </div>
-            <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 py-4">
+
+            {/* Mobile Language Switcher */}
+            <div className="p-3 border-b border-white/10">
+              <div className="flex items-center justify-between rounded-xl bg-white/10 p-1 text-xs">
+                <span className="px-2 font-bold text-amber-300">भाषा / Language:</span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('en')}
+                    className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
+                      language === 'en' ? 'bg-amber-400 text-stone-950' : 'text-stone-300'
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLanguage('mr')}
+                    className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
+                      language === 'mr' ? 'bg-amber-400 text-stone-950' : 'text-stone-300'
+                    }`}
+                  >
+                    मराठी
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <nav className="flex-1 space-y-1 overflow-y-auto p-3">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = activeSection === item.id;
@@ -188,116 +239,101 @@ export const Layout: React.FC<LayoutProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => handleSelect(item.id)}
-                    className={`flex w-full items-center gap-3.5 rounded-xl px-3.5 py-3 text-left transition ${
-                      active
-                        ? 'bg-white text-[#0f292e] font-bold shadow-md'
-                        : 'text-stone-200 hover:bg-white/10 hover:text-white'
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold ${
+                      active ? 'bg-white text-[#0f292e]' : 'text-stone-200 hover:bg-white/10'
                     }`}
                   >
-                    <Icon
-                      className={`h-5 w-5 shrink-0 ${
-                        active ? 'text-[#c27d38]' : 'text-teal-200'
-                      }`}
-                    />
-                    <div>
-                      <p className="text-sm font-bold">{item.label}</p>
-                      <p
-                        className={`text-xs ${
-                          active ? 'text-stone-600' : 'text-stone-400'
-                        }`}
-                      >
-                        {item.sublabel}
-                      </p>
-                    </div>
+                    <Icon className="h-4 w-4" />
+                    <span>{t(item.labelKey)}</span>
                   </button>
                 );
               })}
             </nav>
-            <div className="border-t border-white/10 p-4 space-y-2.5">
+
+            <div className="border-t border-white/10 p-3">
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onOpenNewBooking();
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#c27d38] px-4 py-3 text-sm font-bold text-white shadow-md"
+                className="w-full rounded-xl bg-[#c27d38] py-2.5 text-sm font-bold text-white shadow-md"
               >
-                <CalendarPlus className="h-5 w-5" />
-                + Book a Room Now
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onResetDemo();
-                  setMobileMenuOpen(false);
-                }}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/20 px-3 py-2 text-xs font-medium text-stone-300"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset to Sample Data
+                {t('common.bookRoomNow')}
               </button>
             </div>
-          </aside>
+          </div>
         </div>
       )}
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Header with Large Readable Information */}
-        <header className="sticky top-0 z-30 border-b border-stone-200/90 bg-[#faf8f5]/95 backdrop-blur-md">
-          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <div className="flex items-center gap-3.5 min-w-0">
+      <div className="flex flex-1 flex-col overflow-x-hidden min-w-0">
+        {/* Top Header */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-stone-200/80 bg-white/95 px-4 sm:px-8 backdrop-blur-md">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="rounded-xl border border-stone-200 p-2 text-stone-700 hover:bg-stone-100 lg:hidden cursor-pointer"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="min-w-0">
+              <h2 className="truncate font-display text-lg sm:text-xl font-bold text-stone-900">
+                {currentNav ? t(currentNav.labelKey) : t('common.hotelName')}
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 sm:gap-4">
+            {/* Top Language Pill Toggle */}
+            <div className="flex items-center rounded-xl border border-stone-200 bg-stone-50 p-1 text-xs">
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 py-2 text-stone-800 shadow-xs lg:hidden"
-                aria-label="Open navigation menu"
+                onClick={() => setLanguage('en')}
+                className={`rounded-lg px-2.5 py-1 font-bold transition cursor-pointer ${
+                  language === 'en'
+                    ? 'bg-[#0f292e] text-white shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
               >
-                <Menu className="h-5 w-5 text-[#0f292e]" />
-                <span className="text-xs font-bold">Menu</span>
+                English
               </button>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2.5">
-                  <h2 className="truncate font-display text-xl font-bold text-stone-900 sm:text-2xl">
-                    {currentNav?.label.replace(/^\d+\.\s*/, '')}
-                  </h2>
-                  <span className="hidden sm:inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-3 py-0.5 text-xs font-bold text-amber-900">
-                    Sample Data Demo
-                  </span>
-                </div>
-                <p className="truncate text-xs text-stone-600 sm:text-sm">
-                  {settings.propertyName} • Malvan • Today: {formatFullDate(today)}
-                </p>
-              </div>
+              <span className="text-stone-300">|</span>
+              <button
+                type="button"
+                onClick={() => setLanguage('mr')}
+                className={`rounded-lg px-2.5 py-1 font-bold transition cursor-pointer ${
+                  language === 'mr'
+                    ? 'bg-[#0f292e] text-white shadow-2xs'
+                    : 'text-stone-600 hover:text-stone-900'
+                }`}
+              >
+                मराठी
+              </button>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onOpenNewBooking}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0f292e] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#173a41] active:scale-[0.98] sm:px-5 sm:text-sm"
-              >
-                <CalendarPlus className="h-4 w-4 text-amber-300" />
-                <span>+ Book Room</span>
-              </button>
+            <div className="hidden sm:flex items-center text-xs font-semibold text-stone-600">
+              {formatFullDate(today)}
             </div>
+
+            <button
+              type="button"
+              onClick={onOpenNewBooking}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#c27d38] px-3.5 py-2 text-xs sm:text-sm font-bold text-white shadow-xs transition hover:bg-[#b06d2c] cursor-pointer"
+            >
+              <CalendarPlus className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('common.bookRoomNow')}</span>
+              <span className="sm:hidden">+ Book</span>
+            </button>
           </div>
         </header>
 
-        {/* Page Container */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+        {/* Page Content */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {children}
         </main>
-
-        {/* Senior-Friendly Quick Helper Footer */}
-        <footer className="border-t border-stone-200 bg-white/70 py-4 px-6 text-center text-xs text-stone-600">
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <HelpCircle className="h-4 w-4 text-stone-400" />
-            <span>
-              <strong>Hotel Owner Guide:</strong> Click any page on the left menu. You can test checking in guests, viewing rooms, or printing bills.
-            </span>
-          </div>
-        </footer>
       </div>
     </div>
   );

@@ -2,17 +2,15 @@ import React, { useMemo, useState } from 'react';
 import {
   CalendarPlus,
   Search,
-  Snowflake,
   Users,
-  Wind,
 } from 'lucide-react';
 import { DemoNoticeBanner } from '../components/DemoNoticeBanner';
 import { PropertyPhoto } from '../components/PropertyPhoto';
 import { RoomStatusBadge } from '../components/StatusBadge';
+import { useTranslation } from '../i18n/LanguageContext';
 import type {
   Booking,
   Room,
-  RoomCategory,
   RoomStatus,
 } from '../types/hms';
 import { formatShortDate } from '../utils/dateUtils';
@@ -34,20 +32,22 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
   onUpdateRate,
   onOpenNewBooking,
 }) => {
-  const [categoryFilter, setCategoryFilter] = useState<'All' | RoomCategory>('All');
+  const { t } = useTranslation();
+  const [categoryFilter, setCategoryFilter] = useState<'All' | 'Standard' | 'Deluxe'>('All');
   const [statusFilter, setStatusFilter] = useState<'All' | RoomStatus>('All');
   const [search, setSearch] = useState('');
 
   const filteredRooms = useMemo(() => {
     return rooms.filter((r) => {
-      if (categoryFilter !== 'All' && r.category !== categoryFilter) return false;
+      if (categoryFilter === 'Standard' && !r.roomNumber.startsWith('S')) return false;
+      if (categoryFilter === 'Deluxe' && !r.roomNumber.startsWith('B')) return false;
       if (statusFilter !== 'All' && r.status !== statusFilter) return false;
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         if (
           !r.roomNumber.toLowerCase().includes(q) &&
           !r.name.toLowerCase().includes(q) &&
-          !r.floor.toLowerCase().includes(q)
+          !r.category.toLowerCase().includes(q)
         ) {
           return false;
         }
@@ -59,8 +59,8 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
   const counts = useMemo(
     () => ({
       total: rooms.length,
-      ac: rooms.filter((r) => r.category === 'AC').length,
-      nonAc: rooms.filter((r) => r.category === 'Non-AC').length,
+      standard: rooms.filter((r) => r.roomNumber.startsWith('S')).length,
+      deluxe: rooms.filter((r) => r.roomNumber.startsWith('B')).length,
       available: rooms.filter((r) => r.status === 'Available').length,
       occupied: rooms.filter((r) => r.status === 'Occupied').length,
     }),
@@ -70,47 +70,47 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
   return (
     <div className="space-y-6">
       <DemoNoticeBanner
-        title="All 15 Rooms (Room 101 to 115)"
-        message="Here you can see all your rooms. If a room gets dirty or needs cleaning, change its status. You can also change the room price per night anytime."
+        title={t('rooms.bannerTitle')}
+        message={t('rooms.bannerMsg')}
       />
 
-      {/* Simple Filter Bar */}
+      {/* Filter Bar */}
       <div className="flex flex-col gap-4 rounded-2xl border-2 border-stone-200 bg-white p-4 sm:p-5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-xs sm:text-sm font-bold text-stone-700">Show:</span>
+          <span className="text-xs sm:text-sm font-bold text-stone-700">Filter:</span>
           <div className="inline-flex rounded-xl border-2 border-stone-200 bg-stone-50 p-1">
             <button
               type="button"
               onClick={() => setCategoryFilter('All')}
-              className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition ${
+              className={`rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
                 categoryFilter === 'All'
                   ? 'bg-[#0f292e] text-white shadow-xs'
                   : 'text-stone-700 hover:text-stone-900'
               }`}
             >
-              All Rooms ({counts.total})
+              {t('rooms.allRooms')}
             </button>
             <button
               type="button"
-              onClick={() => setCategoryFilter('AC')}
-              className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition ${
-                categoryFilter === 'AC'
+              onClick={() => setCategoryFilter('Standard')}
+              className={`rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
+                categoryFilter === 'Standard'
                   ? 'bg-[#0f292e] text-white shadow-xs'
                   : 'text-stone-700 hover:text-stone-900'
               }`}
             >
-              AC Rooms ({counts.ac})
+              S1–S5 ({counts.standard})
             </button>
             <button
               type="button"
-              onClick={() => setCategoryFilter('Non-AC')}
-              className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition ${
-                categoryFilter === 'Non-AC'
+              onClick={() => setCategoryFilter('Deluxe')}
+              className={`rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
+                categoryFilter === 'Deluxe'
                   ? 'bg-[#0f292e] text-white shadow-xs'
                   : 'text-stone-700 hover:text-stone-900'
               }`}
             >
-              Non-AC Rooms ({counts.nonAc})
+              B1–B4 ({counts.deluxe})
             </button>
           </div>
 
@@ -120,13 +120,13 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                   statusFilter === st
                     ? 'bg-[#c27d38] text-white'
                     : 'text-stone-600 hover:text-stone-900'
                 }`}
               >
-                {st === 'All' ? 'All Rooms' : st === 'Available' ? 'Empty Only' : 'Guest Inside'}
+                {st === 'All' ? t('common.all') : st === 'Available' ? t('rooms.emptyOnly') : t('rooms.occupiedOnly')}
               </button>
             ))}
           </div>
@@ -138,13 +138,13 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Type room number (e.g. 102)..."
+            placeholder={t('rooms.searchPlaceholder')}
             className="w-full rounded-xl border-2 border-stone-200 bg-stone-50 py-2.5 pl-10 pr-3 text-sm text-stone-900 focus:border-teal-700 focus:bg-white focus:outline-none"
           />
         </div>
       </div>
 
-      {/* 15 Room Cards */}
+      {/* 9 Room Cards */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         {filteredRooms.map((room) => {
           const activeBooking = bookings.find(
@@ -170,20 +170,15 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
                 />
                 <div className="absolute left-3.5 top-3.5 flex items-center gap-2">
                   <span className="rounded-xl bg-stone-950/90 px-3 py-1 text-sm font-black text-white shadow-sm">
-                    Room {room.roomNumber}
+                    {room.roomNumber}
                   </span>
                   <span
                     className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-bold ${
-                      room.category === 'AC'
+                      room.roomNumber.startsWith('B')
                         ? 'bg-sky-900/90 text-sky-100'
                         : 'bg-amber-900/90 text-amber-100'
                     }`}
                   >
-                    {room.category === 'AC' ? (
-                      <Snowflake className="h-3.5 w-3.5" />
-                    ) : (
-                      <Wind className="h-3.5 w-3.5" />
-                    )}
                     {room.category}
                   </span>
                 </div>
@@ -200,23 +195,23 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
                       <h4 className="text-lg font-bold text-stone-900">
                         {room.name}
                       </h4>
-                      <p className="text-xs sm:text-sm text-stone-600">
-                        {room.floor} •{' '}
-                        <span className="inline-flex items-center gap-1 font-medium">
-                          <Users className="h-3.5 w-3.5 text-stone-500" /> Fits {room.capacity} guests
+                      <p className="text-xs sm:text-sm text-stone-600 mt-1 flex items-center gap-1">
+                        <Users className="h-4 w-4 text-stone-500" />
+                        <span>
+                          {t('rooms.fitsGuests')}: <strong>{room.capacity} {t('common.guests')}</strong>
                         </span>
                       </p>
                     </div>
 
                     {/* Room Price per night */}
                     <div className="rounded-xl border border-stone-200 bg-stone-50 p-2 text-right">
-                      <p className="text-[11px] font-bold text-stone-500">Price / Night</p>
+                      <p className="text-[11px] font-bold text-stone-500">{t('common.pricePerNight')}</p>
                       <div className="flex items-center justify-end gap-1">
                         <span className="text-sm font-bold text-stone-600">₹</span>
                         <input
                           type="number"
                           min={0}
-                          step={50}
+                          step={100}
                           value={room.sampleRatePerNight}
                           onChange={(e) =>
                             onUpdateRate(room.roomNumber, Number(e.target.value))
@@ -228,26 +223,31 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
                     </div>
                   </div>
 
-                  {/* Room Facilities */}
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {room.amenities.map((a) => (
-                      <span
-                        key={a}
-                        className="rounded-lg bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-700"
-                      >
-                        {a}
+                  {/* Rules Badge */}
+                  <div className="mt-3">
+                    {room.extraGuestAllowed ? (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 border border-emerald-200">
+                        ✓ {t('rooms.extraGuestAllowed')}
                       </span>
-                    ))}
+                    ) : room.roomNumber === 'S2' ? (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600">
+                        • {t('rooms.extraGuestUnconfirmed')}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600">
+                        • {t('rooms.noExtraGuest')}
+                      </span>
+                    )}
                   </div>
 
                   {/* Guest Inside */}
                   {activeBooking && (
                     <div className="mt-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3 text-xs sm:text-sm text-sky-950">
                       <p className="font-bold">
-                        Guest: {activeBooking.guest.fullName}
+                        {t('common.guest')}: {activeBooking.guest.fullName}
                       </p>
                       <p className="text-xs text-sky-900 mt-0.5">
-                        {activeBooking.status} • {formatShortDate(activeBooking.checkInDate)} to{' '}
+                        {formatShortDate(activeBooking.checkInDate)} to{' '}
                         {formatShortDate(activeBooking.checkOutDate)}
                       </p>
                     </div>
@@ -261,7 +261,7 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
                       htmlFor={`status-select-${room.roomNumber}`}
                       className="text-xs font-bold text-stone-700 shrink-0"
                     >
-                      Room Status:
+                      {t('rooms.changeStatus')}
                     </label>
                     <select
                       id={`status-select-${room.roomNumber}`}
@@ -271,10 +271,10 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
                       }
                       className="w-full sm:w-auto rounded-xl border-2 border-stone-300 bg-white px-3 py-1.5 text-xs sm:text-sm font-bold text-stone-900 focus:border-teal-700 focus:outline-none"
                     >
-                      <option value="Available">Empty (Free to Give)</option>
-                      <option value="Occupied">Guest Inside</option>
-                      <option value="Booked">Booked in Advance</option>
-                      <option value="Maintenance">Cleaning / Repair</option>
+                      <option value="Available">{t('status.available')}</option>
+                      <option value="Occupied">{t('status.occupied')}</option>
+                      <option value="Booked">{t('status.booked')}</option>
+                      <option value="Maintenance">{t('status.maintenance')}</option>
                     </select>
                   </div>
 
@@ -282,14 +282,14 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
                     type="button"
                     disabled={room.status === 'Maintenance'}
                     onClick={() => onOpenNewBooking(room.roomNumber)}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold shadow-xs transition ${
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold shadow-xs transition cursor-pointer ${
                       room.status === 'Maintenance'
                         ? 'cursor-not-allowed bg-stone-100 text-stone-400'
                         : 'bg-[#0f292e] text-white hover:bg-[#173a41] active:scale-[0.98]'
                     }`}
                   >
                     <CalendarPlus className="h-4 w-4 text-amber-300" />
-                    + Book Room
+                    {t('rooms.bookThisRoom')}
                   </button>
                 </div>
               </div>

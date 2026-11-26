@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '../i18n/LanguageContext';
 import type {
   BookingSource,
   BookingStatus,
@@ -10,6 +11,8 @@ export const RoomStatusBadge: React.FC<{ status: RoomStatus; compact?: boolean }
   status,
   compact = false,
 }) => {
+  const { t } = useTranslation();
+
   const styles: Record<RoomStatus, string> = {
     Available: 'bg-emerald-50 text-emerald-950 border-emerald-300 font-bold',
     Booked: 'bg-amber-50 text-amber-950 border-amber-300 font-bold',
@@ -24,11 +27,11 @@ export const RoomStatusBadge: React.FC<{ status: RoomStatus; compact?: boolean }
     Maintenance: 'bg-stone-500',
   };
 
-  const labels: Record<RoomStatus, string> = {
-    Available: 'Empty (Free to Give)',
-    Booked: 'Booked in Advance',
-    Occupied: 'Guest Inside (Full)',
-    Maintenance: 'Cleaning / Repair',
+  const labelKeys: Record<RoomStatus, string> = {
+    Available: 'status.available',
+    Booked: 'status.booked',
+    Occupied: 'status.occupied',
+    Maintenance: 'status.maintenance',
   };
 
   return (
@@ -38,12 +41,14 @@ export const RoomStatusBadge: React.FC<{ status: RoomStatus; compact?: boolean }
       } ${styles[status]}`}
     >
       <span className={`h-2.5 w-2.5 rounded-full ${dots[status]}`} />
-      {compact ? status : labels[status]}
+      {compact ? status : t(labelKeys[status])}
     </span>
   );
 };
 
 export const BookingStatusBadge: React.FC<{ status: BookingStatus }> = ({ status }) => {
+  const { t } = useTranslation();
+
   const styles: Record<BookingStatus, string> = {
     Pending: 'bg-amber-50 text-amber-950 border-amber-300',
     Confirmed: 'bg-teal-50 text-teal-950 border-teal-300',
@@ -52,65 +57,73 @@ export const BookingStatusBadge: React.FC<{ status: BookingStatus }> = ({ status
     Cancelled: 'bg-rose-50 text-rose-950 border-rose-300',
   };
 
-  const labels: Record<BookingStatus, string> = {
-    Pending: 'Advance Pending',
-    Confirmed: 'Booking Confirmed',
-    'Checked-in': 'Guest in Room',
-    'Checked-out': 'Checked Out (Left)',
-    Cancelled: 'Cancelled',
+  const labelKeys: Record<BookingStatus, string> = {
+    Pending: 'status.pending',
+    Confirmed: 'status.confirmed',
+    'Checked-in': 'status.checkedIn',
+    'Checked-out': 'status.checkedOut',
+    Cancelled: 'status.cancelled',
   };
 
   return (
     <span
       className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${styles[status]}`}
     >
-      {labels[status]}
+      {t(labelKeys[status])}
     </span>
   );
 };
 
 export const SourceBadge: React.FC<{ source: BookingSource }> = ({ source }) => {
+  const { t } = useTranslation();
+
   const styles: Record<BookingSource, string> = {
-    Direct: 'bg-stone-100 text-stone-900 border-stone-300',
+    Direct: 'bg-stone-100 text-stone-900 border-stone-300 font-medium',
     'Walk-in': 'bg-orange-50 text-orange-950 border-orange-300 font-bold',
     MakeMyTrip: 'bg-rose-50 text-rose-950 border-rose-300 font-bold',
     Goibibo: 'bg-indigo-50 text-indigo-950 border-indigo-300 font-bold',
+    Agoda: 'bg-purple-50 text-purple-950 border-purple-300 font-bold',
+    'Booking.com': 'bg-blue-50 text-blue-950 border-blue-300 font-bold',
   };
 
-  const labels: Record<BookingSource, string> = {
-    Direct: 'Direct Phone / WhatsApp',
-    'Walk-in': 'Walk-In Guest',
-    MakeMyTrip: 'MakeMyTrip',
-    Goibibo: 'Goibibo',
+  const labelKeys: Record<BookingSource, string> = {
+    Direct: 'sources.direct',
+    'Walk-in': 'sources.walkIn',
+    MakeMyTrip: 'sources.makeMyTrip',
+    Goibibo: 'sources.goibibo',
+    Agoda: 'sources.agoda',
+    'Booking.com': 'sources.bookingCom',
   };
 
   return (
     <span
       className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs ${styles[source]}`}
     >
-      {labels[source]}
+      {t(labelKeys[source])}
     </span>
   );
 };
 
 export const PaymentStatusBadge: React.FC<{ status: PaymentStatus }> = ({ status }) => {
+  const { t } = useTranslation();
+
   const styles: Record<PaymentStatus, string> = {
     Paid: 'bg-emerald-50 text-emerald-950 border-emerald-300 font-black',
     'Partially Paid': 'bg-amber-50 text-amber-950 border-amber-300 font-black',
     Pending: 'bg-rose-50 text-rose-950 border-rose-300 font-black',
   };
 
-  const labels: Record<PaymentStatus, string> = {
-    Paid: 'Bill Paid in Full',
-    'Partially Paid': 'Half Paid (Balance Due)',
-    Pending: 'Payment Due',
+  const labelKeys: Record<PaymentStatus, string> = {
+    Paid: 'status.paid',
+    'Partially Paid': 'status.partiallyPaid',
+    Pending: 'status.paymentDue',
   };
 
   return (
     <span
       className={`inline-flex items-center rounded-full border px-3 py-1 text-xs ${styles[status]}`}
     >
-      {labels[status]}
+      {t(labelKeys[status])}
     </span>
   );
 };

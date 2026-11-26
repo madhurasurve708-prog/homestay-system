@@ -8,11 +8,22 @@ export type NavSection =
   | 'reports'
   | 'settings';
 
-export type RoomCategory = 'AC' | 'Non-AC';
+export type RoomType =
+  | 'Standard Cottage'
+  | 'Standard Room'
+  | 'Deluxe Sea-Facing';
+
+export type RoomCategory = RoomType;
 
 export type RoomStatus = 'Available' | 'Booked' | 'Occupied' | 'Maintenance';
 
-export type BookingSource = 'Direct' | 'Walk-in' | 'MakeMyTrip' | 'Goibibo';
+export type BookingSource =
+  | 'Direct'
+  | 'Walk-in'
+  | 'MakeMyTrip'
+  | 'Goibibo'
+  | 'Agoda'
+  | 'Booking.com';
 
 export type BookingStatus =
   | 'Pending'
@@ -23,11 +34,12 @@ export type BookingStatus =
 
 export type PaymentStatus = 'Paid' | 'Partially Paid' | 'Pending';
 
+export type Language = 'en' | 'mr';
+
 export interface PhotoAsset {
   id: string;
   label: string;
   category: 'exterior' | 'room' | 'dining' | 'surroundings' | 'amenity';
-  /** Verified genuine local image path if available; null means render placeholder */
   url: string | null;
   verified: boolean;
   sourceNote: string;
@@ -36,16 +48,16 @@ export interface PhotoAsset {
 
 export interface Room {
   id: string;
-  roomNumber: string; // '101' - '115'
-  floor: 'Ground Floor' | 'First Floor';
+  roomNumber: string; // 'S1' - 'S5', 'B1' - 'B4'
+  roomType: RoomType;
   category: RoomCategory;
   name: string;
   capacity: number;
+  maxCapacity: number;
+  extraGuestAllowed: boolean;
+  extraGuestRate?: number; // S1 allows additional guest at ₹500
   status: RoomStatus;
-  /** Editable placeholder tariff in INR per night */
-  sampleRatePerNight: number;
-  amenities: string[];
-  /** References PhotoAsset.id or custom uploaded URL */
+  sampleRatePerNight: number; // Recorded rate supplied by owner
   photoId: string;
   notes?: string;
 }
@@ -69,6 +81,7 @@ export interface Booking {
   checkInDate: string; // YYYY-MM-DD
   checkOutDate: string; // YYYY-MM-DD
   guestsCount: number;
+  extraGuestsCount?: number;
   source: BookingSource;
   status: BookingStatus;
   nightlyRateSnapshot: number;
@@ -77,12 +90,20 @@ export interface Booking {
   checkedOutAt?: string;
 }
 
+export type FoodCategory =
+  | 'Breakfast'
+  | 'Vegetarian'
+  | 'Non-Vegetarian'
+  | 'Fish Thali'
+  | 'Fish Fry';
+
 export interface FoodMenuItem {
   id: string;
   name: string;
-  category: 'Malvani Meals' | 'Breakfast' | 'Beverages' | 'Snacks';
-  /** Editable demo placeholder price in INR */
+  nameMr?: string;
+  category: FoodCategory;
   samplePrice: number;
+  isAvailable: boolean;
 }
 
 export interface BillLineItem {
@@ -119,11 +140,12 @@ export interface PropertySettings {
   state: string;
   pincode: string;
   contactPhone: string;
-  defaultAcRate: number;
-  defaultNonAcRate: number;
+  checkInTime: string; // '11:00 AM'
+  checkOutTime: string; // '10:00 AM'
+  lunchOrderCutoff: string; // '11:00 AM'
+  dinnerOrderCutoff: string; // '06:00 PM'
+  fishNotice: string;
   defaultTaxPercent: number;
-  checkInTime: string;
-  checkOutTime: string;
 }
 
 export interface HmsState {
@@ -132,6 +154,5 @@ export interface HmsState {
   bills: Bill[];
   foodMenu: FoodMenuItem[];
   settings: PropertySettings;
-  customPhotoOverrides: Record<string, string>; // photoId -> dataURL / objectURL
+  customPhotoOverrides: Record<string, string>;
 }
-

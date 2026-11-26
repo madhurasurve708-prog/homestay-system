@@ -21,6 +21,7 @@ import {
   BookingStatusBadge,
   SourceBadge,
 } from '../components/StatusBadge';
+import { useTranslation } from '../i18n/LanguageContext';
 import type { Bill, Booking, NavSection, PropertySettings, Room } from '../types/hms';
 import { calculateBillTotals } from '../utils/billingUtils';
 import { formatINR, formatShortDate, getTodayISO } from '../utils/dateUtils';
@@ -52,10 +53,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   onUpdateRoomStatus,
   onResetDemo,
 }) => {
+  const { t } = useTranslation();
   const today = getTodayISO();
 
-  // Filter state for the 15 rooms grid
-  const [roomFilter, setRoomFilter] = useState<'ALL' | 'AVAILABLE' | 'AC' | 'NON_AC'>('ALL');
+  const [roomFilter, setRoomFilter] = useState<'ALL' | 'AVAILABLE' | 'STANDARD' | 'DELUXE'>('ALL');
 
   const availableRooms = rooms.filter((r) => r.status === 'Available').length;
   const bookedRooms = rooms.filter((r) => r.status === 'Booked').length;
@@ -81,17 +82,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       return sum + (bl.amountPaid > 0 ? bl.amountPaid : totals.grandTotal);
     }, 0);
 
-  const acRooms = rooms.filter((r) => r.category === 'AC');
-  const nonAcRooms = rooms.filter((r) => r.category === 'Non-AC');
-  const acOccupied = acRooms.filter((r) => r.status === 'Occupied').length;
-  const nonAcOccupied = nonAcRooms.filter((r) => r.status === 'Occupied').length;
+  const standardRooms = rooms.filter((r) => r.roomNumber.startsWith('S'));
+  const deluxeRooms = rooms.filter((r) => r.roomNumber.startsWith('B'));
 
-  // Filter active / recent bookings, filtering out any test gibberish
+  // Active / recent bookings
   const recentBookings = bookings
-    .filter((b) => b && b.guest && b.guest.fullName && b.guest.fullName !== 'fgghjdd')
+    .filter((b) => b && b.guest && b.guest.fullName)
     .slice(0, 6);
 
-  // Map of occupied room number -> active guest name
+  // Map of occupied room number -> active guest details
   const roomGuestMap: Record<string, { guestName: string; checkOutDate: string; bookingId: string }> = {};
   bookings.forEach((b) => {
     if (b.status === 'Checked-in' || b.status === 'Confirmed') {
@@ -103,26 +102,26 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     }
   });
 
-  // Filtered rooms list for the 15-room grid
+  // Filtered rooms list for the 9-room grid
   const displayedRooms = rooms.filter((r) => {
     if (roomFilter === 'AVAILABLE') return r.status === 'Available';
-    if (roomFilter === 'AC') return r.category === 'AC';
-    if (roomFilter === 'NON_AC') return r.category === 'Non-AC';
+    if (roomFilter === 'STANDARD') return r.roomNumber.startsWith('S');
+    if (roomFilter === 'DELUXE') return r.roomNumber.startsWith('B');
     return true;
   });
 
-  const groundFloorRooms = displayedRooms.filter((r) => r.floor.toLowerCase().includes('ground'));
-  const firstFloorRooms = displayedRooms.filter((r) => !r.floor.toLowerCase().includes('ground'));
+  const displayedStandard = displayedRooms.filter((r) => r.roomNumber.startsWith('S'));
+  const displayedDeluxe = displayedRooms.filter((r) => r.roomNumber.startsWith('B'));
 
   return (
     <div className="space-y-6">
       {/* Friendly Guide Banner */}
       <DemoNoticeBanner
-        title="Sunshine Home Stay • Daily Overview"
-        message="Good day! Here is your daily hotel overview. You can see which rooms are empty right now, who is staying inside, and add food or print bills with one click."
+        title={t('dashboard.bannerTitle')}
+        message={t('dashboard.bannerMsg')}
       />
 
-      {/* Top 3 Big Numbers (Ultra-Readable, High Contrast) */}
+      {/* Top 3 Big Numbers */}
       <section aria-label="Key Hotel Numbers">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {/* Card 1: Empty Rooms */}
@@ -132,10 +131,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </span>
             <div>
               <p className="text-3xl sm:text-4xl font-black text-emerald-950">
-                {availableRooms} Empty
+                {availableRooms} {t('common.empty')}
               </p>
               <p className="text-sm font-bold text-emerald-900 mt-0.5">
-                Rooms ready to give to guests right now
+                {t('dashboard.emptyRoomsDesc')}
               </p>
             </div>
           </div>
@@ -147,10 +146,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </span>
             <div>
               <p className="text-3xl sm:text-4xl font-black text-sky-950">
-                {occupiedRooms} Full
+                {occupiedRooms} {t('common.full')}
               </p>
               <p className="text-sm font-bold text-sky-900 mt-0.5">
-                Rooms with guests staying inside today
+                {t('dashboard.fullRoomsDesc')}
               </p>
             </div>
           </div>
@@ -165,25 +164,25 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 {formatINR(todaysRevenue)}
               </p>
               <p className="text-sm font-bold text-amber-900 mt-0.5">
-                Today&apos;s bills collected so far
+                {t('dashboard.todayCollectionDesc')}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Small Sub-Summary Bar */}
+        {/* Sub-Summary Bar */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white px-5 py-3 text-xs sm:text-sm text-stone-700 font-medium">
           <span>
-            Total Hotel Rooms: <strong>15 Rooms (101 to 115)</strong>
+            <strong>{t('dashboard.totalRoomsNotice')}</strong>
           </span>
           <span>
-            Advance Booked: <strong>{bookedRooms} Rooms</strong>
+            {t('status.booked')}: <strong>{bookedRooms}</strong>
           </span>
           <span>
-            Arriving Today: <strong>{todaysCheckIns}</strong> • Leaving Today: <strong>{todaysCheckOuts}</strong>
+            Check-In: <strong>{todaysCheckIns}</strong> • Check-Out: <strong>{todaysCheckOuts}</strong>
           </span>
           <span>
-            Repair/Cleaning: <strong>{maintenanceRooms}</strong>
+            {t('status.maintenance')}: <strong>{maintenanceRooms}</strong>
           </span>
         </div>
       </section>
@@ -201,10 +200,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </span>
             <div>
               <p className="text-xl font-black text-white leading-tight">
-                + Book a Room for a Guest
+                {t('dashboard.quickBook')}
               </p>
               <p className="text-xs sm:text-sm text-amber-200 mt-1">
-                For phone calls, WhatsApp or walk-in guests
+                {t('dashboard.quickBookSub')}
               </p>
             </div>
           </div>
@@ -222,10 +221,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </span>
             <div>
               <p className="text-xl font-black text-white leading-tight">
-                Open Food &amp; Room Bills
+                {t('dashboard.openBilling')}
               </p>
               <p className="text-xs sm:text-sm text-amber-100 mt-1">
-                Add fish thali, tea &amp; print guest bill
+                {t('dashboard.openBillingSub')}
               </p>
             </div>
           </div>
@@ -233,17 +232,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </button>
       </div>
 
-      {/* All 15 Rooms Grid + Guest Register */}
+      {/* All 9 Rooms Grid + Guest Register */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        {/* Left Side: All 15 Rooms (Organized by Floor, Huge Cards) */}
+        {/* Left Side: All 9 Rooms */}
         <section className="rounded-3xl border-2 border-stone-200 bg-white p-5 sm:p-7 shadow-xs xl:col-span-7 space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b-2 border-stone-200 pb-4">
             <div>
               <h3 className="font-display text-xl sm:text-2xl font-bold text-stone-900">
-                All 15 Rooms: Empty or Full
+                {t('nav.rooms')}
               </h3>
               <p className="text-xs sm:text-sm text-stone-600 mt-0.5">
-                Green = Empty (Ready to give) • Blue = Guest Inside
+                🟢 {t('status.available')} • 🔵 {t('status.occupied')}
               </p>
             </div>
 
@@ -252,95 +251,85 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               <button
                 type="button"
                 onClick={() => setRoomFilter('ALL')}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                   roomFilter === 'ALL'
                     ? 'bg-[#0f292e] text-white shadow-2xs'
                     : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                 }`}
               >
-                All (15)
+                {t('common.all')} (9)
               </button>
               <button
                 type="button"
                 onClick={() => setRoomFilter('AVAILABLE')}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                   roomFilter === 'AVAILABLE'
                     ? 'bg-emerald-700 text-white shadow-2xs'
                     : 'bg-emerald-50 text-emerald-900 border border-emerald-300 hover:bg-emerald-100'
                 }`}
               >
-                🟢 Empty Only ({availableRooms})
+                🟢 {t('common.empty')} ({availableRooms})
               </button>
               <button
                 type="button"
-                onClick={() => setRoomFilter('AC')}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                  roomFilter === 'AC'
+                onClick={() => setRoomFilter('STANDARD')}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  roomFilter === 'STANDARD'
                     ? 'bg-[#0f292e] text-white shadow-2xs'
                     : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                 }`}
               >
-                ❄️ AC ({acRooms.length})
+                S1–S5 ({standardRooms.length})
               </button>
               <button
                 type="button"
-                onClick={() => setRoomFilter('NON_AC')}
-                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                  roomFilter === 'NON_AC'
+                onClick={() => setRoomFilter('DELUXE')}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  roomFilter === 'DELUXE'
                     ? 'bg-[#0f292e] text-white shadow-2xs'
                     : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                 }`}
               >
-                🌿 Non-AC ({nonAcRooms.length})
+                B1–B4 ({deluxeRooms.length})
               </button>
             </div>
           </div>
 
-          {/* Ground Floor Rooms */}
-          {groundFloorRooms.length > 0 && (
+          {/* Standard Section (S1–S5) */}
+          {displayedStandard.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-stone-200 text-stone-700 text-xs font-black">
-                  G
+                  S
                 </span>
                 <h4 className="text-sm font-black uppercase tracking-wider text-stone-700">
-                  Ground Floor (Rooms 101 to 108)
+                  {t('dashboard.standardSection')}
                 </h4>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {groundFloorRooms.map((room) => renderRoomCard(room))}
+                {displayedStandard.map((room) => renderRoomCard(room))}
               </div>
             </div>
           )}
 
-          {/* First Floor Rooms */}
-          {firstFloorRooms.length > 0 && (
+          {/* Deluxe Sea-Facing Section (B1–B4) */}
+          {displayedDeluxe.length > 0 && (
             <div className="pt-2">
               <div className="flex items-center gap-2 mb-3">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-stone-200 text-stone-700 text-xs font-black">
-                  1
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-sky-200 text-sky-900 text-xs font-black">
+                  B
                 </span>
-                <h4 className="text-sm font-black uppercase tracking-wider text-stone-700">
-                  First Floor (Rooms 109 to 115)
+                <h4 className="text-sm font-black uppercase tracking-wider text-sky-900">
+                  {t('dashboard.deluxeSection')}
                 </h4>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {firstFloorRooms.map((room) => renderRoomCard(room))}
+                {displayedDeluxe.map((room) => renderRoomCard(room))}
               </div>
             </div>
           )}
-
-          {/* Bottom Summary Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-xs sm:text-sm text-stone-700">
-            <span>
-              ❄️ <strong>AC Rooms:</strong> {acOccupied} occupied out of {acRooms.length}
-            </span>
-            <span>
-              🌿 <strong>Non-AC Rooms:</strong> {nonAcOccupied} occupied out of {nonAcRooms.length}
-            </span>
-          </div>
         </section>
 
         {/* Right Side: Current Guests Staying Right Now */}
@@ -348,10 +337,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <div className="flex items-center justify-between border-b-2 border-stone-200 pb-4">
             <div>
               <h3 className="font-display text-xl sm:text-2xl font-bold text-stone-900">
-                Guests Staying Right Now
+                {t('dashboard.currentGuests')}
               </h3>
               <p className="text-xs sm:text-sm text-stone-600 mt-0.5">
-                Current guests inside your hotel
+                {occupiedRooms} {t('common.guests')} {t('common.active')}
               </p>
             </div>
             <button
@@ -366,8 +355,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
           <div className="space-y-3">
             {recentBookings.length === 0 ? (
-              <div className="rounded-2xl border-2 border-dashed border-stone-300 p-8 text-center">
-                <p className="text-sm font-bold text-stone-600">No guests currently staying</p>
+              <div className="rounded-2xl border-2 border-dashed border-stone-300 p-8 text-center text-stone-500">
+                <p className="text-sm font-bold text-stone-600">{t('dashboard.noGuests')}</p>
+                <p className="text-xs text-stone-400 mt-1">
+                  Click &ldquo;{t('dashboard.quickBook')}&rdquo; to add a guest reservation.
+                </p>
               </div>
             ) : (
               recentBookings.map((b) => (
@@ -394,13 +386,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            if (window.confirm(`Delete booking for ${b.guest.fullName}?`)) {
+                            if (window.confirm(`${t('bookings.confirmDelete')} (${b.guest.fullName})`)) {
                               onDeleteBooking(b.id);
                             }
                           }}
-                          title="Delete test booking"
+                          title="Delete booking"
                           aria-label={`Delete booking for ${b.guest.fullName}`}
-                          className="rounded-lg p-1 text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition"
+                          className="rounded-lg p-1 text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -434,11 +426,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       className="inline-flex items-center gap-1.5 text-xs font-black text-[#0f292e] hover:underline cursor-pointer"
                     >
                       <ReceiptIndianRupee className="h-4 w-4 text-[#c27d38]" />
-                      Open Food Bill &amp; Print →
+                      {t('dashboard.viewBill')} →
                     </button>
 
                     <span className="text-xs font-bold text-stone-500">
-                      ₹{b.nightlyRateSnapshot} / night
+                      ₹{b.nightlyRateSnapshot} {t('common.perNight')}
                     </span>
                   </div>
                 </div>
@@ -468,44 +460,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  Real Sunshine Home Stay Photos
+                  {t('dashboard.verifiedPhotoBadge')}
                 </span>
               </div>
 
               <h3 className="mt-3 font-display text-2xl font-bold text-stone-900 sm:text-3xl">
-                {settings.propertyName}
+                {t('dashboard.photoShowcaseTitle')}
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-stone-700 sm:text-base">
-                Manage all 15 rooms easily. See which room is empty or full, write down guest
-                bookings, add Malvani fish thali &amp; morning tea to the bill, and print guest receipts.
+                {t('dashboard.photoShowcaseDesc')}
               </p>
-
-              {/* Photo Previews */}
-              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="overflow-hidden rounded-2xl border border-stone-200">
-                  <PropertyPhoto
-                    photoId="room-interior-verified"
-                    customOverrides={customPhotoOverrides}
-                    aspectClass="h-full min-h-[140px]"
-                  />
-                </div>
-                <div className="overflow-hidden rounded-2xl border border-stone-200">
-                  <PropertyPhoto
-                    photoId="placeholder-dining"
-                    customOverrides={customPhotoOverrides}
-                    aspectClass="h-full min-h-[140px]"
-                    slotTitle="Dining Area Photo"
-                  />
-                </div>
-                <div className="overflow-hidden rounded-2xl border border-stone-200">
-                  <PropertyPhoto
-                    photoId="placeholder-surroundings"
-                    customOverrides={customPhotoOverrides}
-                    aspectClass="h-full min-h-[140px]"
-                    slotTitle="Surroundings & Beach"
-                  />
-                </div>
-              </div>
             </div>
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-4">
@@ -515,7 +479,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   onClick={() => onNavigate('rooms')}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#0f292e] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#173a41] sm:text-sm cursor-pointer"
                 >
-                  See All 15 Rooms (101 to 115) →
+                  {t('nav.rooms')} →
                 </button>
                 <button
                   type="button"
@@ -523,7 +487,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-bold text-stone-800 transition hover:bg-stone-50 sm:text-sm cursor-pointer"
                 >
                   <CalendarDays className="h-4 w-4 text-[#c27d38]" />
-                  See Date Calendar →
+                  {t('nav.calendar')} →
                 </button>
               </div>
 
@@ -531,14 +495,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.confirm('Reset all demo data back to fresh sample rooms and bookings?')) {
+                    if (window.confirm('Reset all demo data back to clean hotel configuration?')) {
                       onResetDemo();
                     }
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100 transition cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Reset Sample Data
+                  {t('common.resetData')}
                 </button>
               )}
             </div>
@@ -563,10 +527,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         'border-stone-300 bg-stone-100 text-stone-800 hover:border-stone-400 hover:bg-stone-200/90',
     };
 
-    const categoryBadge =
-      room.category === 'AC'
-        ? 'bg-sky-100 text-sky-900 border-sky-300'
-        : 'bg-stone-200 text-stone-800 border-stone-300';
+    const categoryBadge = room.roomNumber.startsWith('B')
+      ? 'bg-sky-100 text-sky-900 border-sky-300'
+      : 'bg-amber-100 text-amber-900 border-amber-300';
 
     return (
       <div
@@ -574,15 +537,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         className={`flex flex-col justify-between rounded-2xl border-2 p-4 transition shadow-xs ${tileStyles[room.status]}`}
       >
         <div>
-          {/* Top Row: Room Number + AC Badge */}
+          {/* Top Row: Room Number + Badge */}
           <div className="flex items-center justify-between">
             <span className="text-lg font-black text-stone-900">
-              Room {room.roomNumber}
+              {room.roomNumber}
             </span>
             <span
               className={`inline-block whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-black ${categoryBadge}`}
             >
-              {room.category === 'AC' ? '❄️ AC' : '🌿 Non-AC'}
+              {room.category}
             </span>
           </div>
 
@@ -591,11 +554,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             {room.status === 'Available' && (
               <div className="space-y-1">
                 <p className="text-xs font-bold text-emerald-800">
-                  🟢 Empty (Ready to Give)
+                  🟢 {t('status.available')}
                 </p>
                 <p className="text-base font-black text-stone-900">
                   ₹{room.sampleRatePerNight}
-                  <span className="text-xs font-normal text-stone-600"> / night</span>
+                  <span className="text-xs font-normal text-stone-600"> {t('common.perNight')}</span>
+                </p>
+                <p className="text-[11px] text-stone-600 font-medium">
+                  {room.capacity} {t('common.guests')}
+                  {room.extraGuestAllowed && ` (+1 ${t('common.extraGuestRateNote')})`}
                 </p>
               </div>
             )}
@@ -603,14 +570,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             {room.status === 'Occupied' && (
               <div className="space-y-0.5">
                 <p className="text-xs font-bold text-sky-900">
-                  🔵 Guest Inside
+                  🔵 {t('status.occupied')}
                 </p>
                 <p className="truncate text-sm font-black text-stone-900">
                   {activeGuest?.guestName || 'Checked-in Guest'}
                 </p>
                 {activeGuest?.checkOutDate && (
                   <p className="text-[11px] text-stone-600">
-                    Till {formatShortDate(activeGuest.checkOutDate)}
+                    {t('dashboard.till')} {formatShortDate(activeGuest.checkOutDate)}
                   </p>
                 )}
               </div>
@@ -619,13 +586,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             {room.status === 'Booked' && (
               <div className="space-y-0.5">
                 <p className="text-xs font-bold text-amber-900">
-                  🟡 Booked in Advance
+                  🟡 {t('status.booked')}
                 </p>
                 <p className="truncate text-sm font-bold text-stone-900">
                   {activeGuest?.guestName || 'Upcoming Guest'}
                 </p>
                 <p className="text-[11px] text-stone-600">
-                  ₹{room.sampleRatePerNight} / night
+                  ₹{room.sampleRatePerNight} {t('common.perNight')}
                 </p>
               </div>
             )}
@@ -633,7 +600,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             {room.status === 'Maintenance' && (
               <div className="space-y-1">
                 <p className="text-xs font-bold text-stone-800">
-                  ⚪ Cleaning / Repair
+                  ⚪ {t('status.maintenance')}
                 </p>
                 <p className="text-xs text-stone-600">
                   Not ready for guest yet
@@ -652,7 +619,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               className="flex w-full items-center justify-center gap-1 rounded-xl bg-emerald-700 py-2 text-xs font-black text-white shadow-2xs hover:bg-emerald-800 transition cursor-pointer"
             >
               <CalendarPlus className="h-4 w-4" />
-              + Give Room {room.roomNumber}
+              {t('dashboard.giveRoom')} {room.roomNumber}
             </button>
           ) : room.status === 'Occupied' ? (
             <button
@@ -667,7 +634,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               className="flex w-full items-center justify-center gap-1 rounded-xl bg-[#0f292e] py-2 text-xs font-black text-white shadow-2xs hover:bg-[#173a41] transition cursor-pointer"
             >
               <ReceiptIndianRupee className="h-4 w-4 text-amber-300" />
-              View Bill / Add Food
+              {t('dashboard.viewBill')}
             </button>
           ) : room.status === 'Booked' ? (
             <button
@@ -676,7 +643,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               className="flex w-full items-center justify-center gap-1 rounded-xl bg-amber-600 py-2 text-xs font-black text-white shadow-2xs hover:bg-amber-700 transition cursor-pointer"
             >
               <UserCheck className="h-4 w-4" />
-              Check In Guest
+              {t('dashboard.checkInGuest')}
             </button>
           ) : (
             <button
@@ -685,7 +652,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               className="flex w-full items-center justify-center gap-1 rounded-xl bg-stone-700 py-2 text-xs font-black text-white shadow-2xs hover:bg-stone-800 transition cursor-pointer"
             >
               <Sparkles className="h-4 w-4 text-amber-300" />
-              Mark Clean &amp; Free
+              {t('dashboard.markClean')}
             </button>
           )}
         </div>

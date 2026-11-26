@@ -22,6 +22,7 @@ export interface NewBookingInput {
   checkInDate: string;
   checkOutDate: string;
   guestsCount: number;
+  extraGuestsCount?: number;
   source: BookingSource;
   status: BookingStatus;
 }
@@ -60,7 +61,7 @@ export function useHmsState() {
 
     setState((prev) => {
       const room = prev.rooms.find((r) => r.roomNumber === input.roomNumber);
-      const rate = room?.sampleRatePerNight ?? prev.settings.defaultAcRate;
+      const rate = room?.sampleRatePerNight ?? 3000;
 
       const booking: Booking = {
         id: newId,
@@ -71,6 +72,7 @@ export function useHmsState() {
         checkInDate: input.checkInDate,
         checkOutDate: input.checkOutDate,
         guestsCount: input.guestsCount,
+        extraGuestsCount: input.extraGuestsCount ?? 0,
         source: input.source,
         status: input.status,
         nightlyRateSnapshot: rate,
@@ -92,9 +94,25 @@ export function useHmsState() {
       });
 
       const nights = Math.max(1, diffNights(input.checkInDate, input.checkOutDate));
+
+      // If room is S1 and extra guest is present, add extra guest service item
+      const extraItems = [];
+      if (
+        input.roomNumber === 'S1' &&
+        (input.extraGuestsCount ?? 0) > 0
+      ) {
+        extraItems.push({
+          id: `li-extra-${Date.now()}`,
+          description: `Extra Guest Charge (${input.extraGuestsCount} guest × ${nights} nights)`,
+          type: 'service' as const,
+          quantity: input.extraGuestsCount! * nights,
+          unitPrice: 500,
+        });
+      }
+
       const newBill: Bill = {
         id: `bill-${Date.now()}`,
-        invoiceNumber: `DEMO-INV-${Math.floor(1005 + Math.random() * 8900)}`,
+        invoiceNumber: `INV-${Math.floor(1005 + Math.random() * 8900)}`,
         bookingId: booking.id,
         roomNumber: booking.roomNumber,
         guestName: booking.guest.fullName,
@@ -102,12 +120,12 @@ export function useHmsState() {
         billDate: today,
         nights,
         roomRatePerNight: rate,
-        items: [],
+        items: extraItems,
         discountAmount: 0,
         taxPercent: prev.settings.defaultTaxPercent,
         amountPaid: 0,
         paymentStatus: 'Pending',
-        notes: `Folio for ${booking.bookingCode} (Demo)`,
+        notes: `Folio for ${booking.bookingCode}`,
       };
 
       return {
@@ -130,7 +148,7 @@ export function useHmsState() {
         guestsCount: input.guestsCount,
         source: input.source,
         status: input.status,
-        nightlyRateSnapshot: 2000,
+        nightlyRateSnapshot: 3000,
         createdAt: today,
       }
     );
@@ -181,14 +199,14 @@ export function useHmsState() {
           const nights = Math.max(1, diffNights(target.checkInDate, target.checkOutDate));
           const bill: Bill = {
             id: `bill-${Date.now()}`,
-            invoiceNumber: `DEMO-INV-${Math.floor(1005 + Math.random() * 8900)}`,
+            invoiceNumber: `INV-${Math.floor(1005 + Math.random() * 8900)}`,
             bookingId: target.id,
             roomNumber: target.roomNumber,
             guestName: guestPatch?.fullName ?? target.guest.fullName,
             guestPhone: guestPatch?.phone ?? target.guest.phone,
             billDate: today,
             nights,
-            roomRatePerNight: target.nightlyRateSnapshot || room?.sampleRatePerNight || 2000,
+            roomRatePerNight: target.nightlyRateSnapshot || room?.sampleRatePerNight || 3000,
             items: [],
             discountAmount: 0,
             taxPercent: prev.settings.defaultTaxPercent,
@@ -236,6 +254,15 @@ export function useHmsState() {
           : [...prev.foodMenu, item],
       };
     });
+  }, []);
+
+  const toggleFoodAvailability = useCallback((itemId: string) => {
+    setState((prev) => ({
+      ...prev,
+      foodMenu: prev.foodMenu.map((f) =>
+        f.id === itemId ? { ...f, isAvailable: !f.isAvailable } : f
+      ),
+    }));
   }, []);
 
   const updateSettings = useCallback((patch: Partial<PropertySettings>) => {
@@ -297,10 +324,10 @@ export function useHmsState() {
     updateBookingStatus,
     upsertBill,
     updateFoodMenuItem,
+    toggleFoodAvailability,
     updateSettings,
     setPhotoOverride,
     deleteBooking,
     resetDemo,
   };
 }
-

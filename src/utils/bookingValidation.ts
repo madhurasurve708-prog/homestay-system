@@ -31,6 +31,8 @@ export function findOverlappingBooking(
 export interface BookingValidationResult {
   valid: boolean;
   error?: string;
+  errorKey?: string;
+  errorParams?: Record<string, string | number>;
 }
 
 export function validateNewBooking(params: {
@@ -57,7 +59,11 @@ export function validateNewBooking(params: {
   } = params;
 
   if (!guestName.trim()) {
-    return { valid: false, error: 'Please enter the guest full name.' };
+    return {
+      valid: false,
+      error: 'Please enter the guest full name.',
+      errorKey: 'validation.nameRequired',
+    };
   }
 
   const digits = guestPhone.replace(/\D/g, '');
@@ -65,40 +71,56 @@ export function validateNewBooking(params: {
     return {
       valid: false,
       error: 'Please enter a valid 10-digit contact number.',
+      errorKey: 'validation.phoneInvalid',
     };
   }
 
   if (!checkInDate || !checkOutDate) {
-    return { valid: false, error: 'Both check-in and check-out dates are required.' };
+    return {
+      valid: false,
+      error: 'Both check-in and check-out dates are required.',
+      errorKey: 'validation.datesRequired',
+    };
   }
 
   if (checkOutDate <= checkInDate) {
     return {
       valid: false,
       error: 'Check-out date must be at least 1 night after check-in date.',
+      errorKey: 'validation.checkOutAfterCheckIn',
     };
   }
 
   const room = rooms.find((r) => r.roomNumber === roomNumber);
   if (!room) {
-    return { valid: false, error: 'Please select a valid room (101–115).' };
+    return {
+      valid: false,
+      error: 'Please select a valid room (S1–S5 or B1–B4).',
+      errorKey: 'validation.roomNotFound',
+    };
   }
 
   if (room.status === 'Maintenance') {
     return {
       valid: false,
-      error: `Room ${roomNumber} is currently marked under Maintenance. Please pick another room or update room status first.`,
+      error: `Room ${roomNumber} is currently marked under Maintenance.`,
+      errorKey: 'validation.roomMaintenance',
+      errorParams: { room: roomNumber },
     };
   }
 
-  if (guestsCount < 1 || guestsCount > room.capacity + 1) {
+  // Exact room capacity rules
+  const maxAllowed = room.maxCapacity ?? room.capacity;
+  if (guestsCount < 1 || guestsCount > maxAllowed) {
     return {
       valid: false,
-      error: `Guest count for Room ${roomNumber} must be between 1 and ${room.capacity + 1}.`,
+      error: `Guest count for Room ${roomNumber} must be between 1 and ${maxAllowed}.`,
+      errorKey: 'validation.capacityExceeded',
+      errorParams: { room: roomNumber, max: maxAllowed },
     };
   }
 
-  const conflict = findOverlappingBooking(
+  const overlap = findOverlappingBooking(
     bookings,
     roomNumber,
     checkInDate,
@@ -106,13 +128,14 @@ export function validateNewBooking(params: {
     excludeBookingId
   );
 
-  if (conflict) {
+  if (overlap) {
     return {
       valid: false,
-      error: `Room ${roomNumber} is already booked for ${conflict.guest.fullName} from ${conflict.checkInDate} to ${conflict.checkOutDate}. Double booking is not allowed. Please pick another room.`,
+      error: `Room ${roomNumber} already has a booking (${overlap.bookingCode}: ${overlap.guest.fullName}) overlapping from ${overlap.checkInDate} to ${overlap.checkOutDate}.`,
+      errorKey: 'validation.roomOccupiedOverlap',
+      errorParams: { room: roomNumber },
     };
   }
 
   return { valid: true };
 }
-

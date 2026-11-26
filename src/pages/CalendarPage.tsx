@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { DemoNoticeBanner } from '../components/DemoNoticeBanner';
 import { BookingStatusBadge, SourceBadge } from '../components/StatusBadge';
+import { useTranslation } from '../i18n/LanguageContext';
 import type { Booking, Room } from '../types/hms';
 import {
   addDaysISO,
@@ -27,6 +28,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
   bookings,
   onBookSlot,
 }) => {
+  const { t } = useTranslation();
   const today = getTodayISO();
   const [startDate, setStartDate] = useState(today);
   const [daysCount, setDaysCount] = useState<7 | 14>(7);
@@ -49,8 +51,8 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
   return (
     <div className="space-y-5">
       <DemoNoticeBanner
-        title="Room Availability Calendar"
-        message="See which rooms are free on which date. Click on any green 'Free' box to book that room. Click on a booked room to see who is staying."
+        title={t('calendar.bannerTitle')}
+        message={t('calendar.bannerMsg')}
       />
 
       {/* Calendar Controls */}
@@ -63,10 +65,10 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               setStartDate(prev);
               setMobileSelectedDate(prev);
             }}
-            className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-stone-800 hover:bg-stone-50"
+            className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-stone-800 hover:bg-stone-50 cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" />
-            Previous Week
+            {t('calendar.prevWeek')}
           </button>
           <button
             type="button"
@@ -74,9 +76,9 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               setStartDate(today);
               setMobileSelectedDate(today);
             }}
-            className="rounded-xl border border-stone-300 bg-stone-100 px-4 py-2 text-xs sm:text-sm font-bold text-[#0f292e] hover:bg-stone-200"
+            className="rounded-xl border border-stone-300 bg-stone-100 px-4 py-2 text-xs sm:text-sm font-bold text-[#0f292e] hover:bg-stone-200 cursor-pointer"
           >
-            Today
+            {t('calendar.today')}
           </button>
           <button
             type="button"
@@ -85,9 +87,9 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               setStartDate(next);
               setMobileSelectedDate(next);
             }}
-            className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-stone-800 hover:bg-stone-50"
+            className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-bold text-stone-800 hover:bg-stone-50 cursor-pointer"
           >
-            Next Week
+            {t('calendar.nextWeek')}
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
@@ -115,36 +117,36 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                 key={cnt}
                 type="button"
                 onClick={() => setDaysCount(cnt)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                   daysCount === cnt
                     ? 'bg-[#0f292e] text-white'
                     : 'text-stone-700 hover:text-stone-900'
                 }`}
               >
-                {cnt} Days View
+                {cnt === 7 ? t('calendar.view7Days') : t('calendar.view14Days')}
               </button>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Simple Legend for Seniors */}
+      {/* Legend */}
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-stone-200 bg-white px-4 py-3 text-xs sm:text-sm font-bold text-stone-700">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-3.5 w-3.5 rounded border border-emerald-400 bg-emerald-100" />
-          Green = Free to Book (Click to Book)
+          {t('calendar.legendFree')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-3.5 w-3.5 rounded border border-amber-400 bg-amber-100" />
-          Yellow = Booked in Advance
+          {t('calendar.legendBooked')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-3.5 w-3.5 rounded border border-sky-400 bg-sky-100" />
-          Blue = Guest In Room
+          {t('calendar.legendOccupied')}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-3.5 w-3.5 rounded border border-stone-300 bg-stone-200" />
-          Grey = Repairs / Cleaning
+          {t('calendar.legendMaintenance')}
         </span>
       </div>
 
@@ -161,18 +163,17 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               <SourceBadge source={selectedBooking.source} />
             </div>
             <p className="text-xs sm:text-sm text-stone-700">
-              Booking Code: <strong>{selectedBooking.bookingCode}</strong> • Stay Dates:{' '}
-              {formatFullDate(selectedBooking.checkInDate)} to{' '}
-              {formatFullDate(selectedBooking.checkOutDate)} • Phone:{' '}
+              Booking Code: <strong>{selectedBooking.bookingCode}</strong> • Stay:{' '}
+              {formatFullDate(selectedBooking.checkInDate)} to {formatFullDate(selectedBooking.checkOutDate)} • Phone:{' '}
               <strong>{selectedBooking.guest.phone}</strong>
             </p>
           </div>
           <button
             type="button"
             onClick={() => setSelectedBooking(null)}
-            className="self-start rounded-xl border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-stone-800 hover:bg-stone-50 sm:self-center"
+            className="self-start rounded-xl border border-stone-300 bg-white px-4 py-1.5 text-xs font-bold text-stone-800 hover:bg-stone-50 sm:self-center cursor-pointer"
           >
-            Close Details
+            {t('calendar.closeDetails')}
           </button>
         </div>
       )}
@@ -183,7 +184,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
           <thead>
             <tr className="border-b border-stone-200 bg-stone-100/80">
               <th className="sticky left-0 z-10 w-44 border-r border-stone-200 bg-stone-100 px-4 py-3 text-left font-black text-stone-900">
-                Room (101 to 115)
+                Rooms (S1–S5, B1–B4)
               </th>
               {dates.map((d) => {
                 const isToday = d === today;
@@ -211,11 +212,11 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                 <td className="sticky left-0 z-10 border-r border-stone-200 bg-white px-4 py-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-black text-stone-900 text-sm sm:text-base">
-                      Room #{room.roomNumber}
+                      {room.roomNumber}
                     </span>
                     <span
                       className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
-                        room.category === 'AC'
+                        room.roomNumber.startsWith('B')
                           ? 'bg-sky-50 text-sky-900'
                           : 'bg-amber-50 text-amber-900'
                       }`}
@@ -223,7 +224,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                       {room.category}
                     </span>
                   </div>
-                  <p className="truncate text-xs text-stone-500">{room.floor}</p>
+                  <p className="truncate text-xs text-stone-500">{room.capacity} {t('common.guests')}</p>
                 </td>
                 {dates.map((d) => {
                   if (room.status === 'Maintenance') {
@@ -233,7 +234,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                         className="border-r border-stone-200 p-1 text-center last:border-r-0"
                       >
                         <div className="rounded-lg bg-stone-100 py-2.5 text-xs font-bold text-stone-500">
-                          Repairs
+                          {t('status.maintenance')}
                         </div>
                       </td>
                     );
@@ -251,7 +252,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                           type="button"
                           onClick={() => setSelectedBooking(booking)}
                           title={`${booking.guest.fullName} (${booking.status})`}
-                          className={`w-full truncate rounded-lg border-2 px-1.5 py-2 text-center text-xs font-bold transition ${
+                          className={`w-full truncate rounded-lg border-2 px-1.5 py-2 text-center text-xs font-bold transition cursor-pointer ${
                             isOccupied
                               ? 'border-sky-400 bg-sky-100 text-sky-950 hover:bg-sky-200'
                               : 'border-amber-400 bg-amber-100 text-amber-950 hover:bg-amber-200'
@@ -272,9 +273,9 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                         type="button"
                         onClick={() => onBookSlot(room.roomNumber, d)}
                         title={`Click to book Room ${room.roomNumber} on ${formatFullDate(d)}`}
-                        className="w-full rounded-lg border-2 border-emerald-300 bg-emerald-50 py-2 text-xs font-bold text-emerald-950 transition hover:border-emerald-500 hover:bg-emerald-100"
+                        className="w-full rounded-lg border-2 border-emerald-300 bg-emerald-50 py-2 text-xs font-bold text-emerald-950 transition hover:border-emerald-500 hover:bg-emerald-100 cursor-pointer"
                       >
-                        Free
+                        {t('common.empty')}
                       </button>
                     </td>
                   );
@@ -295,7 +296,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                 key={d}
                 type="button"
                 onClick={() => setMobileSelectedDate(d)}
-                className={`shrink-0 rounded-xl border-2 px-4 py-2 text-center transition ${
+                className={`shrink-0 rounded-xl border-2 px-4 py-2 text-center transition cursor-pointer ${
                   active
                     ? 'border-[#0f292e] bg-[#0f292e] text-white font-bold'
                     : 'border-stone-200 bg-white text-stone-800'
@@ -327,7 +328,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                       <span>#{room.roomNumber}</span>
                       <span>{room.category}</span>
                     </div>
-                    <p className="mt-1 text-xs">Cleaning</p>
+                    <p className="mt-1 text-xs">{t('status.maintenance')}</p>
                   </div>
                 );
               }
@@ -338,7 +339,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                     key={room.roomNumber}
                     type="button"
                     onClick={() => setSelectedBooking(booking)}
-                    className={`rounded-xl border-2 p-3 text-left ${
+                    className={`rounded-xl border-2 p-3 text-left cursor-pointer ${
                       isOccupied
                         ? 'border-sky-400 bg-sky-50 text-sky-950 font-bold'
                         : 'border-amber-400 bg-amber-50 text-amber-950 font-bold'
@@ -352,7 +353,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                       {booking.guest.fullName}
                     </p>
                     <p className="text-[10px] text-stone-600 font-normal">
-                      {isOccupied ? 'Guest In' : 'Booked'}
+                      {isOccupied ? t('status.checkedIn') : t('status.booked')}
                     </p>
                   </button>
                 );
@@ -363,14 +364,14 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                   key={room.roomNumber}
                   type="button"
                   onClick={() => onBookSlot(room.roomNumber, mobileSelectedDate)}
-                  className="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-3 text-left text-emerald-950 font-bold hover:bg-emerald-100"
+                  className="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-3 text-left text-emerald-950 font-bold hover:bg-emerald-100 cursor-pointer"
                 >
                   <div className="flex justify-between text-xs">
                     <span>#{room.roomNumber}</span>
                     <span>{room.category}</span>
                   </div>
                   <p className="mt-1 text-xs text-emerald-800">
-                    Empty • Click to Book
+                    {t('common.empty')} • + Book
                   </p>
                 </button>
               );

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { DemoNoticeBanner } from '../components/DemoNoticeBanner';
 import { BookingStatusBadge, SourceBadge } from '../components/StatusBadge';
+import { useTranslation } from '../i18n/LanguageContext';
 import type {
   Booking,
   BookingSource,
@@ -35,6 +36,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
   onOpenBillingForBooking,
   onDeleteBooking,
 }) => {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<'upcoming' | 'previous' | 'all'>('upcoming');
   const [sourceFilter, setSourceFilter] = useState<'All' | BookingSource>('All');
   const [search, setSearch] = useState('');
@@ -69,8 +71,8 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
   return (
     <div className="space-y-6">
       <DemoNoticeBanner
-        title="Guest Bookings List"
-        message="Here is the list of all guests who booked via phone calls, WhatsApp, walk-in, or online apps. You can confirm bookings, check in guests, or cancel reservations here."
+        title={t('bookings.bannerTitle')}
+        message={t('bookings.bannerMsg')}
       />
 
       {/* Toolbar */}
@@ -80,35 +82,35 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
             <button
               type="button"
               onClick={() => setTab('upcoming')}
-              className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition ${
+              className={`rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
                 tab === 'upcoming'
-                  ? 'bg-[#0f292e] text-white'
+                  ? 'bg-[#0f292e] text-white shadow-xs'
                   : 'text-stone-700 hover:text-stone-900'
               }`}
             >
-              Coming &amp; Staying ({upcomingCount})
+              {t('bookings.comingAndStaying')} ({upcomingCount})
             </button>
             <button
               type="button"
               onClick={() => setTab('previous')}
-              className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition ${
+              className={`rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
                 tab === 'previous'
-                  ? 'bg-[#0f292e] text-white'
+                  ? 'bg-[#0f292e] text-white shadow-xs'
                   : 'text-stone-700 hover:text-stone-900'
               }`}
             >
-              Past Guests ({previousCount})
+              {t('bookings.pastGuests')} ({previousCount})
             </button>
             <button
               type="button"
               onClick={() => setTab('all')}
-              className={`rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition ${
+              className={`rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold transition cursor-pointer ${
                 tab === 'all'
-                  ? 'bg-[#0f292e] text-white'
+                  ? 'bg-[#0f292e] text-white shadow-xs'
                   : 'text-stone-700 hover:text-stone-900'
               }`}
             >
-              All Bookings ({bookings.length})
+              {t('bookings.allBookings')} ({bookings.length})
             </button>
           </div>
 
@@ -118,11 +120,13 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
             aria-label="Filter by booking source"
             className="rounded-xl border-2 border-stone-200 bg-stone-50 px-3 py-2 text-xs sm:text-sm font-bold text-stone-800 focus:border-teal-700 focus:outline-none"
           >
-            <option value="All">All Sources</option>
-            <option value="Direct">Direct Phone / WhatsApp</option>
-            <option value="Walk-in">Walk-in</option>
-            <option value="MakeMyTrip">MakeMyTrip</option>
-            <option value="Goibibo">Goibibo</option>
+            <option value="All">{t('bookings.allSources')}</option>
+            <option value="Direct">{t('sources.direct')}</option>
+            <option value="Walk-in">{t('sources.walkIn')}</option>
+            <option value="MakeMyTrip">{t('sources.makeMyTrip')}</option>
+            <option value="Goibibo">{t('sources.goibibo')}</option>
+            <option value="Agoda">{t('sources.agoda')}</option>
+            <option value="Booking.com">{t('sources.bookingCom')}</option>
           </select>
         </div>
 
@@ -133,7 +137,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search guest name or room..."
+              placeholder={t('bookings.searchPlaceholder')}
               className="w-full rounded-xl border-2 border-stone-200 bg-stone-50 py-2 pl-9 pr-3 text-xs sm:text-sm text-stone-900 focus:border-teal-700 focus:bg-white focus:outline-none"
             />
           </div>
@@ -141,10 +145,10 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
           <button
             type="button"
             onClick={onOpenNewBooking}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#c27d38] px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition hover:bg-[#b06d2c]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#c27d38] px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition hover:bg-[#b06d2c] cursor-pointer"
           >
             <CalendarPlus className="h-4 w-4" />
-            + New Booking
+            {t('bookings.newBookingBtn')}
           </button>
         </div>
       </div>
@@ -152,13 +156,13 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
       {/* Bookings List Cards */}
       {filteredBookings.length === 0 ? (
         <div className="rounded-2xl border-2 border-stone-200 bg-white p-12 text-center text-sm font-medium text-stone-500">
-          No bookings found.
+          {t('bookings.noBookingsFound')}
         </div>
       ) : (
         <div className="space-y-3.5">
           {filteredBookings.map((b) => {
             const nights = Math.max(1, diffNights(b.checkInDate, b.checkOutDate));
-            const estTotal = nights * b.nightlyRateSnapshot;
+            const estTotal = nights * b.nightlyRateSnapshot + (b.extraGuestsCount ?? 0) * 500 * nights;
 
             return (
               <div
@@ -188,19 +192,18 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                         ({b.roomCategory})
                       </span>
                       <span>
-                        Stay: <strong>{formatFullDate(b.checkInDate)} to{' '}
-                        {formatFullDate(b.checkOutDate)}</strong> ({nights}{' '}
-                        {nights === 1 ? 'night' : 'nights'})
+                        Stay: <strong>{formatFullDate(b.checkInDate)} to {formatFullDate(b.checkOutDate)}</strong> ({nights}{' '}
+                        {nights === 1 ? t('common.night') : t('common.nights')})
                       </span>
-                      <span>{b.guestsCount} guests</span>
+                      <span>{b.guestsCount} {t('common.guests')}</span>
                       <span className="font-bold text-stone-900">
-                        Room Rent: {formatINR(estTotal)}
+                        {t('bookings.roomRent')} {formatINR(estTotal)}
                       </span>
                     </div>
 
                     {b.guest.specialRequests && (
                       <p className="text-xs italic text-stone-600">
-                        Special Note: {b.guest.specialRequests}
+                        Note: {b.guest.specialRequests}
                       </p>
                     )}
                   </div>
@@ -210,10 +213,10 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                       <button
                         type="button"
                         onClick={() => onUpdateBookingStatus(b.id, 'Confirmed')}
-                        className="inline-flex items-center gap-1 rounded-xl border border-teal-300 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-900 transition hover:bg-teal-100"
+                        className="inline-flex items-center gap-1 rounded-xl border border-teal-300 bg-teal-50 px-3.5 py-2 text-xs font-bold text-teal-900 transition hover:bg-teal-100 cursor-pointer"
                       >
                         <Check className="h-4 w-4" />
-                        Confirm Booking
+                        {t('bookings.confirmBooking')}
                       </button>
                     )}
 
@@ -221,10 +224,10 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                       <button
                         type="button"
                         onClick={() => onUpdateBookingStatus(b.id, 'Checked-in')}
-                        className="inline-flex items-center gap-1 rounded-xl bg-[#0f292e] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#173a41]"
+                        className="inline-flex items-center gap-1 rounded-xl bg-[#0f292e] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#173a41] cursor-pointer"
                       >
                         <UserCheck className="h-4 w-4 text-amber-300" />
-                        Check In Now
+                        {t('bookings.checkInNow')}
                       </button>
                     )}
 
@@ -232,10 +235,10 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenBillingForBooking(b.id)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:bg-stone-50"
+                        className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-bold text-stone-800 transition hover:bg-stone-50 cursor-pointer"
                       >
                         <ReceiptIndianRupee className="h-4 w-4 text-emerald-700" />
-                        View Bill
+                        {t('bookings.viewFolio')}
                       </button>
                     )}
 
@@ -243,10 +246,10 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                       <button
                         type="button"
                         onClick={() => onUpdateBookingStatus(b.id, 'Cancelled')}
-                        className="inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-900 transition hover:bg-rose-100"
+                        className="inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-900 transition hover:bg-rose-100 cursor-pointer"
                       >
                         <XCircle className="h-4 w-4 text-rose-700" />
-                        Cancel
+                        {t('bookings.cancelBooking')}
                       </button>
                     )}
 
@@ -254,13 +257,13 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          if (window.confirm(`Delete booking for ${b.guest.fullName}?`)) {
+                          if (window.confirm(`${t('bookings.confirmDelete')} (${b.guest.fullName})`)) {
                             onDeleteBooking(b.id);
                           }
                         }}
-                        title="Delete booking"
+                        title={t('bookings.deleteBooking')}
                         aria-label={`Delete booking for ${b.guest.fullName}`}
-                        className="rounded-xl border border-stone-300 bg-white p-2 text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition"
+                        className="rounded-xl border border-stone-300 bg-white p-2 text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

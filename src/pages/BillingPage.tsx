@@ -3,19 +3,23 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Clock,
   Minus,
   Plus,
   Printer,
-  Sparkles,
+  ToggleLeft,
+  ToggleRight,
   Trash2,
   UtensilsCrossed,
 } from 'lucide-react';
 import { DemoNoticeBanner } from '../components/DemoNoticeBanner';
 import { InvoiceModal } from '../components/InvoiceModal';
 import { PaymentStatusBadge } from '../components/StatusBadge';
+import { useTranslation } from '../i18n/LanguageContext';
 import type {
   Bill,
   BillLineItem,
+  FoodCategory,
   FoodMenuItem,
   PropertySettings,
 } from '../types/hms';
@@ -29,6 +33,7 @@ interface BillingPageProps {
   selectedBookingIdForBilling: string | null;
   onUpsertBill: (bill: Bill) => void;
   onUpdateFoodMenuItem: (item: FoodMenuItem) => void;
+  onToggleFoodAvailability: (itemId: string) => void;
 }
 
 export const BillingPage: React.FC<BillingPageProps> = ({
@@ -38,10 +43,12 @@ export const BillingPage: React.FC<BillingPageProps> = ({
   selectedBookingIdForBilling,
   onUpsertBill,
   onUpdateFoodMenuItem: _onUpdateFoodMenuItem,
+  onToggleFoodAvailability,
 }) => {
-  // Filter out any mock test entries like fgghjdd
+  const { t, language } = useTranslation();
+
   const cleanBills = useMemo(
-    () => bills.filter((b) => b && b.guestName && b.guestName !== 'fgghjdd'),
+    () => bills.filter((b) => b && b.guestName),
     [bills]
   );
 
@@ -68,15 +75,18 @@ export const BillingPage: React.FC<BillingPageProps> = ({
 
   const [invoiceBill, setInvoiceBill] = useState<Bill | null>(null);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
+  const [selectedFoodCategory, setSelectedFoodCategory] = useState<FoodCategory | 'All'>('All');
 
   // Custom charge inputs
   const [customDesc, setCustomDesc] = useState('');
   const [customQty, setCustomQty] = useState(1);
   const [customPrice, setCustomPrice] = useState(100);
 
-  // 1-Click: Tap dish to add to active bill
+  // Add dish to bill
   const handleAddFood = (menuItem: FoodMenuItem) => {
     if (!activeBill) return;
+    if (!menuItem.isAvailable) return;
+
     const existing = activeBill.items.find(
       (i) => i.description === menuItem.name && i.type === 'food'
     );
@@ -98,7 +108,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
     onUpsertBill({ ...activeBill, items: updatedItems });
   };
 
-  // Change line item quantity (+ / -)
+  // Change line item quantity
   const changeItemQuantity = (itemId: string, delta: number) => {
     if (!activeBill) return;
     const target = activeBill.items.find((i) => i.id === itemId);
@@ -116,7 +126,6 @@ export const BillingPage: React.FC<BillingPageProps> = ({
     onUpsertBill({ ...activeBill, items: updatedItems });
   };
 
-  // Remove item
   const removeLineItem = (itemId: string) => {
     if (!activeBill) return;
     onUpsertBill({
@@ -125,7 +134,6 @@ export const BillingPage: React.FC<BillingPageProps> = ({
     });
   };
 
-  // Add custom extra service
   const addCustomCharge = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeBill || !customDesc.trim()) return;
@@ -142,7 +150,6 @@ export const BillingPage: React.FC<BillingPageProps> = ({
     setCustomPrice(100);
   };
 
-  // Mark Full Paid
   const markFullPaid = () => {
     if (!activeBill || !totals) return;
     onUpsertBill({
@@ -153,95 +160,122 @@ export const BillingPage: React.FC<BillingPageProps> = ({
 
   const totals = activeBill ? calculateBillTotals(activeBill) : null;
 
+  const categories: (FoodCategory | 'All')[] = [
+    'All',
+    'Breakfast',
+    'Vegetarian',
+    'Non-Vegetarian',
+    'Fish Thali',
+    'Fish Fry',
+  ];
+
+  const filteredFoodMenu = useMemo(() => {
+    if (selectedFoodCategory === 'All') return foodMenu;
+    return foodMenu.filter((f) => f.category === selectedFoodCategory);
+  }, [foodMenu, selectedFoodCategory]);
+
   return (
     <div className="space-y-6">
-      {/* Friendly Guide Banner */}
       <DemoNoticeBanner
-        title="Food & Room Billing (Super Simple & Easy)"
-        message="Select a room at the top. Tap any food item (Fish Thali, Solkadhi, Tea) to add it to the bill. Click 'Guest Paid in Full' when you receive money, then click 'Print Bill' to give a receipt."
+        title={t('billing.bannerTitle')}
+        message={t('billing.bannerMsg')}
       />
 
-      {/* Step 1: Horizontal Room Selector Tabs (Impossible to miss, easy to click) */}
+      {/* Food Ordering Cut-off Times Notice Banner */}
+      <div className="flex items-start gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 text-xs sm:text-sm text-amber-950 shadow-xs">
+        <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+        <div className="leading-relaxed">
+          <p className="font-bold text-amber-900">
+            {t('billing.foodCutoffNotice')}
+          </p>
+          <p className="text-xs text-amber-800 mt-0.5">
+            Lunch Order Cutoff: <strong>{settings.lunchOrderCutoff}</strong> • Dinner Order Cutoff: <strong>{settings.dinnerOrderCutoff}</strong> • {settings.fishNotice}
+          </p>
+        </div>
+      </div>
+
+      {/* Room Selector Ribbon */}
       <section className="rounded-2xl border-2 border-stone-200 bg-white p-4 sm:p-5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-stone-200 pb-3">
           <div>
             <h3 className="text-base sm:text-lg font-black text-stone-900">
-              1. Select a Room to View or Add Bill:
+              {t('billing.selectRoomToBill')}
             </h3>
-            <p className="text-xs sm:text-sm text-stone-600">
-              Click any room button below:
-            </p>
           </div>
           <span className="text-xs font-bold text-stone-500">
-            {cleanBills.length} Active Bills
+            {cleanBills.length} {t('billing.activeBills')}
           </span>
         </div>
 
-        {/* Big tactile room buttons */}
-        <div className="mt-3.5 flex flex-wrap gap-2.5">
-          {cleanBills.map((bill) => {
-            const bt = calculateBillTotals(bill);
-            const selected = activeBill?.id === bill.id;
-            const isDue = bt.balanceDue > 0;
+        {cleanBills.length === 0 ? (
+          <div className="py-6 text-center text-sm font-medium text-stone-500">
+            {t('billing.noActiveBills')}
+          </div>
+        ) : (
+          <div className="mt-3.5 flex flex-wrap gap-2.5">
+            {cleanBills.map((bill) => {
+              const bt = calculateBillTotals(bill);
+              const selected = activeBill?.id === bill.id;
+              const isDue = bt.balanceDue > 0;
 
-            return (
-              <button
-                key={bill.id}
-                type="button"
-                onClick={() => setSelectedBillId(bill.id)}
-                className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-2.5 text-left transition cursor-pointer shadow-xs ${
-                  selected
-                    ? 'border-[#0f292e] bg-[#0f292e] text-white shadow-md'
-                    : 'border-stone-300 bg-stone-50 text-stone-900 hover:border-stone-400 hover:bg-white'
-                }`}
-              >
-                <div>
-                  <p className="text-base font-black leading-tight">
-                    Room #{bill.roomNumber}
-                  </p>
-                  <p
-                    className={`text-xs font-semibold truncate max-w-[140px] ${
-                      selected ? 'text-stone-200' : 'text-stone-700'
-                    }`}
-                  >
-                    {bill.guestName}
-                  </p>
-                </div>
-
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-black ${
-                    isDue
-                      ? selected
-                        ? 'bg-amber-400 text-stone-950'
-                        : 'bg-amber-100 text-amber-900'
-                      : selected
-                      ? 'bg-emerald-400 text-stone-950'
-                      : 'bg-emerald-100 text-emerald-900'
+              return (
+                <button
+                  key={bill.id}
+                  type="button"
+                  onClick={() => setSelectedBillId(bill.id)}
+                  className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-2.5 text-left transition cursor-pointer shadow-xs ${
+                    selected
+                      ? 'border-[#0f292e] bg-[#0f292e] text-white shadow-md'
+                      : 'border-stone-300 bg-stone-50 text-stone-900 hover:border-stone-400 hover:bg-white'
                   }`}
                 >
-                  {isDue ? `Due: ${formatINR(bt.balanceDue)}` : 'Paid'}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <div>
+                    <p className="text-base font-black leading-tight">
+                      Room #{bill.roomNumber}
+                    </p>
+                    <p
+                      className={`text-xs font-semibold truncate max-w-[140px] ${
+                        selected ? 'text-stone-200' : 'text-stone-700'
+                      }`}
+                    >
+                      {bill.guestName}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-black ${
+                      isDue
+                        ? selected
+                          ? 'bg-amber-400 text-stone-950'
+                          : 'bg-amber-100 text-amber-900'
+                        : selected
+                        ? 'bg-emerald-400 text-stone-950'
+                        : 'bg-emerald-100 text-emerald-900'
+                    }`}
+                  >
+                    {isDue ? `Due: ${formatINR(bt.balanceDue)}` : 'Paid'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* Main Billing Paper Card (The Hero of the page) */}
+      {/* Main Billing Card */}
       {!activeBill || !totals ? (
         <div className="rounded-2xl border-2 border-stone-200 bg-white p-12 text-center text-base font-medium text-stone-500">
-          Please click a room button above to view their bill.
+          {t('billing.noActiveBills')}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left / Center: The Bill Paper (Like a Real Hotel Cash Memo) */}
+          {/* Left: The Bill Paper */}
           <section className="rounded-3xl border-2 border-stone-300 bg-white p-6 sm:p-8 shadow-sm lg:col-span-7 space-y-6">
-            {/* Bill Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b-2 border-stone-200 pb-5">
               <div>
                 <div className="flex items-center gap-2">
                   <span className="rounded-lg bg-stone-100 px-3 py-1 text-xs font-bold text-stone-700">
-                    Bill #{activeBill.invoiceNumber}
+                    {t('billing.billNumber')} {activeBill.invoiceNumber}
                   </span>
                   <PaymentStatusBadge status={totals.derivedStatus} />
                 </div>
@@ -254,22 +288,21 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                 </p>
               </div>
 
-              {/* Big Print Button */}
               <button
                 type="button"
                 onClick={() => setInvoiceBill(activeBill)}
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#c27d38] px-6 py-3.5 text-sm sm:text-base font-black text-white shadow-md hover:bg-[#b06d2c] transition cursor-pointer shrink-0"
               >
                 <Printer className="h-5 w-5" />
-                Print Bill (Receipt)
+                {t('billing.printReceiptBtn')}
               </button>
             </div>
 
-            {/* Section 1: Room Rent */}
+            {/* Room Stay Rent */}
             <div className="rounded-2xl border-2 border-stone-200 bg-stone-50 p-4 sm:p-5">
               <div className="flex items-center justify-between border-b border-stone-200 pb-2">
                 <span className="text-base font-black text-stone-900">
-                  🛏️ Room Stay Rent
+                  🛏️ {t('billing.roomStayRent')}
                 </span>
                 <span className="text-lg font-black text-stone-900">
                   {formatINR(totals.roomTotal)}
@@ -298,7 +331,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   <input
                     type="number"
                     min={0}
-                    step={50}
+                    step={100}
                     value={activeBill.roomRatePerNight}
                     onChange={(e) =>
                       onUpsertBill({
@@ -312,11 +345,11 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               </div>
             </div>
 
-            {/* Section 2: Food & Drinks on the Bill */}
+            {/* Food & Drinks Items */}
             <div>
               <div className="flex items-center justify-between border-b border-stone-200 pb-2 mb-3">
                 <span className="text-base font-black text-stone-900">
-                  🍲 Malvani Food &amp; Tea Added ({activeBill.items.length} items)
+                  🍲 {t('billing.foodCharges')} ({activeBill.items.length})
                 </span>
                 <span className="text-base font-bold text-stone-800">
                   Subtotal: {formatINR(totals.foodTotal + totals.serviceTotal)}
@@ -326,10 +359,10 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               {activeBill.items.length === 0 ? (
                 <div className="rounded-2xl border-2 border-dashed border-stone-300 p-6 text-center text-stone-500 bg-stone-50">
                   <p className="text-sm font-semibold">
-                    No food or tea added yet.
+                    {t('billing.noFoodAdded')}
                   </p>
                   <p className="text-xs text-stone-400 mt-0.5">
-                    Tap any food button on the right to add dishes to this room bill.
+                    {t('billing.noFoodAddedSub')}
                   </p>
                 </div>
               ) : (
@@ -349,7 +382,6 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                       </div>
 
                       <div className="flex items-center gap-3">
-                        {/* Minus / Plus Quantity Buttons */}
                         <div className="flex items-center rounded-xl border-2 border-stone-300 bg-stone-50">
                           <button
                             type="button"
@@ -391,44 +423,46 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               )}
             </div>
 
-            {/* Section 3: Totals & Cash Payment */}
+            {/* Totals & Cash Payment */}
             <div className="rounded-2xl border-2 border-stone-300 bg-stone-50 p-5 space-y-3">
               <div className="flex justify-between text-stone-700 text-sm font-semibold">
                 <span>Room Charges ({activeBill.nights} nights):</span>
                 <span>{formatINR(totals.roomTotal)}</span>
               </div>
               <div className="flex justify-between text-stone-700 text-sm font-semibold">
-                <span>Food &amp; Drinks Charges:</span>
+                <span>Food &amp; Services Total:</span>
                 <span>{formatINR(totals.foodTotal + totals.serviceTotal)}</span>
               </div>
 
               {totals.discount > 0 && (
                 <div className="flex justify-between text-emerald-800 text-sm font-bold">
-                  <span>Discount Given:</span>
+                  <span>{t('common.discount')}:</span>
                   <span>-{formatINR(totals.discount)}</span>
                 </div>
               )}
 
-              <div className="flex justify-between text-stone-500 text-xs">
-                <span>Taxes / GST ({activeBill.taxPercent}%):</span>
-                <span>{formatINR(totals.taxAmount)}</span>
-              </div>
+              {totals.taxAmount > 0 && (
+                <div className="flex justify-between text-stone-500 text-xs">
+                  <span>GST ({activeBill.taxPercent}%):</span>
+                  <span>{formatINR(totals.taxAmount)}</span>
+                </div>
+              )}
 
-              {/* Big Grand Total */}
+              {/* Grand Total */}
               <div className="flex items-center justify-between border-t-2 border-stone-300 pt-3">
                 <span className="text-xl sm:text-2xl font-black text-stone-900">
-                  TOTAL BILL:
+                  {t('billing.totalBill')}
                 </span>
                 <span className="text-2xl sm:text-3xl font-black text-[#0f292e]">
                   {formatINR(totals.grandTotal)}
                 </span>
               </div>
 
-              {/* Payment Status Bar */}
+              {/* Payment Summary */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t-2 border-stone-200 pt-3">
                 <div>
                   <p className="text-xs text-stone-600 font-bold">
-                    Money Received So Far:
+                    {t('billing.moneyReceived')}
                   </p>
                   <p className="text-lg font-black text-emerald-800">
                     {formatINR(activeBill.amountPaid)}
@@ -437,7 +471,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
 
                 <div className="sm:text-right">
                   <p className="text-xs text-stone-600 font-bold">
-                    Remaining Balance to Take:
+                    {t('billing.balanceDueText')}
                   </p>
                   <p
                     className={`text-xl font-black ${
@@ -449,7 +483,6 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                 </div>
               </div>
 
-              {/* One-Click Full Payment Button */}
               {totals.balanceDue > 0 ? (
                 <button
                   type="button"
@@ -457,26 +490,24 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 py-3.5 text-base font-black text-white shadow-md hover:bg-emerald-800 transition cursor-pointer"
                 >
                   <CheckCircle2 className="h-5 w-5" />
-                  ✓ Guest Paid in Full ({formatINR(totals.grandTotal)})
+                  {t('billing.markPaidFull')} ({formatINR(totals.grandTotal)})
                 </button>
               ) : (
                 <div className="flex items-center justify-center gap-2 rounded-2xl bg-emerald-100/90 py-3 text-sm font-black text-emerald-950 border border-emerald-300">
                   <CheckCircle2 className="h-5 w-5 text-emerald-700" />
-                  Bill is Fully Paid! (Zero balance left)
+                  {t('billing.billFullyPaid')}
                 </div>
               )}
             </div>
 
-            {/* Optional Collapsible: More Options (Discount, Custom Charges) */}
+            {/* Optional Collapsible */}
             <div className="border-t border-stone-200 pt-3">
               <button
                 type="button"
                 onClick={() => setShowMoreOptions(!showMoreOptions)}
-                className="flex items-center justify-between w-full text-xs font-bold text-stone-600 hover:text-stone-900 py-1"
+                className="flex items-center justify-between w-full text-xs font-bold text-stone-600 hover:text-stone-900 py-1 cursor-pointer"
               >
-                <span>
-                  ⚙️ More Options (Give Discount, Laundry, Extra Bed, Edit Cash)
-                </span>
+                <span>{t('billing.moreOptions')}</span>
                 {showMoreOptions ? (
                   <ChevronUp className="h-4 w-4" />
                 ) : (
@@ -489,7 +520,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-stone-700 mb-1">
-                        Discount (₹):
+                        {t('billing.discountLabel')}
                       </label>
                       <input
                         type="number"
@@ -508,7 +539,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
 
                     <div>
                       <label className="block text-xs font-bold text-stone-700 mb-1">
-                        Edit Money Paid (₹):
+                        {t('billing.editAmountPaid')}
                       </label>
                       <input
                         type="number"
@@ -525,7 +556,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                     </div>
                   </div>
 
-                  {/* Add Other Extra Item Form */}
+                  {/* Add Extra Service */}
                   <form
                     onSubmit={addCustomCharge}
                     className="flex flex-col sm:flex-row items-center gap-2 border-t border-stone-200 pt-3"
@@ -534,7 +565,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                       type="text"
                       value={customDesc}
                       onChange={(e) => setCustomDesc(e.target.value)}
-                      placeholder="Other item (e.g. Extra Bed, Laundry)"
+                      placeholder={t('billing.customDescPlaceholder')}
                       className="w-full sm:flex-1 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs text-stone-900"
                     />
                     <div className="flex items-center gap-1.5 w-full sm:w-auto">
@@ -548,9 +579,9 @@ export const BillingPage: React.FC<BillingPageProps> = ({
                       />
                       <button
                         type="submit"
-                        className="rounded-xl bg-stone-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-stone-900"
+                        className="rounded-xl bg-stone-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-stone-900 cursor-pointer"
                       >
-                        + Add Extra
+                        + Add
                       </button>
                     </div>
                   </form>
@@ -559,7 +590,7 @@ export const BillingPage: React.FC<BillingPageProps> = ({
             </div>
           </section>
 
-          {/* Right Column: 1-Click Malvani Food Menu Buttons */}
+          {/* Right: 22 Malvani Food Items with Category Filters & Live Stock Toggle */}
           <section className="rounded-3xl border-2 border-stone-300 bg-white p-5 sm:p-6 shadow-sm lg:col-span-5 space-y-4">
             <div className="flex items-center gap-2.5 border-b-2 border-stone-200 pb-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-[#c27d38]">
@@ -567,63 +598,116 @@ export const BillingPage: React.FC<BillingPageProps> = ({
               </span>
               <div>
                 <h3 className="text-lg font-black text-stone-900 font-display">
-                  Tap Any Dish to Add:
+                  {t('billing.tapDishToAdd')}
                 </h3>
-                <p className="text-xs text-stone-600">
-                  Adds directly to Room #{activeBill.roomNumber}&apos;s bill
+                <p className="text-xs text-stone-500">
+                  Total 22 actual Malvani food & beverage items
                 </p>
               </div>
             </div>
 
-            <p className="text-xs font-bold text-stone-600">
-              Just tap any button below:
-            </p>
-
-            {/* Big 1-Click Food Buttons */}
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
-              {foodMenu.map((item) => (
+            {/* Category Filter Pills */}
+            <div className="flex flex-wrap gap-1.5">
+              {categories.map((cat) => (
                 <button
-                  key={item.id}
+                  key={cat}
                   type="button"
-                  onClick={() => handleAddFood(item)}
-                  className="group flex items-center justify-between rounded-2xl border-2 border-stone-200 bg-stone-50 p-3.5 text-left transition hover:border-[#0f292e] hover:bg-teal-50/50 hover:shadow-xs cursor-pointer active:scale-[0.98]"
+                  onClick={() => setSelectedFoodCategory(cat)}
+                  className={`rounded-xl px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                    selectedFoodCategory === cat
+                      ? 'bg-[#0f292e] text-white shadow-2xs'
+                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                  }`}
                 >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-black text-stone-900 group-hover:text-[#0f292e]">
-                      {item.name}
-                    </p>
-                    <p className="text-xs text-stone-500 mt-0.5">
-                      {item.category}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0 ml-2">
-                    <span className="text-base font-black text-emerald-800">
-                      ₹{item.samplePrice}
-                    </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0f292e] text-amber-300 font-black text-sm group-hover:scale-105 transition">
-                      +
-                    </span>
-                  </div>
+                  {cat === 'All'
+                    ? t('common.all')
+                    : cat === 'Breakfast'
+                    ? t('foodCategories.breakfast')
+                    : cat === 'Vegetarian'
+                    ? t('foodCategories.vegetarian')
+                    : cat === 'Non-Vegetarian'
+                    ? t('foodCategories.nonVegetarian')
+                    : cat === 'Fish Thali'
+                    ? t('foodCategories.fishThali')
+                    : t('foodCategories.fishFry')}
                 </button>
               ))}
             </div>
 
-            {/* Menu Rate Customizer */}
-            <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs text-stone-600">
-              <div className="flex items-center gap-1.5 font-bold text-stone-700">
-                <Sparkles className="h-3.5 w-3.5 text-[#c27d38]" />
-                <span>Want to edit standard food prices?</span>
-              </div>
-              <p className="mt-1 text-[11px] text-stone-500">
-                Food rates are sample Malvani prices. You can edit any rate in Hotel Settings.
-              </p>
+            {/* Menu Items List */}
+            <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
+              {filteredFoodMenu.map((item) => {
+                const displayName = language === 'mr' && item.nameMr ? item.nameMr : item.name;
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`flex items-center justify-between rounded-2xl border-2 p-3 text-left transition ${
+                      item.isAvailable
+                        ? 'border-stone-200 bg-stone-50 hover:border-[#0f292e] hover:bg-teal-50/50 hover:shadow-xs'
+                        : 'border-stone-200 bg-stone-100/70 opacity-60'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      disabled={!item.isAvailable}
+                      onClick={() => handleAddFood(item)}
+                      className="min-w-0 flex-1 text-left cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-black text-stone-900">
+                          {displayName}
+                        </p>
+                        {!item.isAvailable && (
+                          <span className="rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">
+                            {t('billing.itemUnavailable')}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-stone-500 mt-0.5">
+                        {item.category} • ₹{item.samplePrice}
+                      </p>
+                    </button>
+
+                    <div className="flex items-center gap-2 shrink-0 ml-2">
+                      <span className="text-base font-black text-emerald-800">
+                        ₹{item.samplePrice}
+                      </span>
+
+                      {/* Add button */}
+                      <button
+                        type="button"
+                        disabled={!item.isAvailable}
+                        onClick={() => handleAddFood(item)}
+                        title="Add to bill"
+                        className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0f292e] text-amber-300 font-black text-sm hover:scale-105 transition cursor-pointer disabled:opacity-40 disabled:hover:scale-100"
+                      >
+                        +
+                      </button>
+
+                      {/* Live Stock Toggle */}
+                      <button
+                        type="button"
+                        onClick={() => onToggleFoodAvailability(item.id)}
+                        title={item.isAvailable ? t('common.markUnavailable') : t('common.markAvailable')}
+                        className="p-1 text-stone-400 hover:text-stone-700 transition cursor-pointer"
+                      >
+                        {item.isAvailable ? (
+                          <ToggleRight className="h-5 w-5 text-emerald-600" />
+                        ) : (
+                          <ToggleLeft className="h-5 w-5 text-stone-400" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </section>
         </div>
       )}
 
-      {/* Printable Invoice Modal Preview */}
+      {/* Printable Invoice Modal */}
       <InvoiceModal
         bill={invoiceBill}
         settings={settings}

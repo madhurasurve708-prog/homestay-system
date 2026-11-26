@@ -21,6 +21,7 @@ export const App: React.FC = () => {
     updateBookingStatus,
     upsertBill,
     updateFoodMenuItem,
+    toggleFoodAvailability,
     updateSettings,
     setPhotoOverride,
     deleteBooking,
@@ -126,6 +127,7 @@ export const App: React.FC = () => {
             selectedBookingIdForBilling={selectedBookingIdForBilling}
             onUpsertBill={upsertBill}
             onUpdateFoodMenuItem={updateFoodMenuItem}
+            onToggleFoodAvailability={toggleFoodAvailability}
           />
         )}
 
@@ -163,4 +165,3 @@ export const App: React.FC = () => {
 };
 
 export default App;
-
