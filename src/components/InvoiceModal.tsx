@@ -1,7 +1,6 @@
 import React from 'react';
-import { Printer, X } from 'lucide-react';
-import { useTranslation } from '../i18n/LanguageContext';
-import type { Bill, PropertySettings } from '../types/hms';
+import { Crown, X } from 'lucide-react';
+import type { Bill, Booking, PaymentRecord, PropertySettings } from '../types/hms';
 import { calculateBillTotals } from '../utils/billingUtils';
 import { formatFullDate, formatINR } from '../utils/dateUtils';
 import { PaymentStatusBadge } from './StatusBadge';
@@ -9,172 +8,274 @@ import { PaymentStatusBadge } from './StatusBadge';
 interface InvoiceModalProps {
   bill: Bill | null;
   settings: PropertySettings;
+  booking?: Booking | null;
+  payments?: PaymentRecord[];
   onClose: () => void;
 }
 
 export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   bill,
   settings,
+  booking,
+  payments = [],
   onClose,
 }) => {
-  const { t } = useTranslation();
   if (!bill) return null;
 
   const totals = calculateBillTotals(bill);
+  const foodItems = bill.items.filter((i) => i.type === 'food');
+  const serviceItems = bill.items.filter((i) => i.type === 'service');
+  const billPayments = payments.filter((p) => p.billId === bill.id && p.status !== 'Refunded');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-[2px]">
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border-2 border-stone-200 bg-white shadow-2xl">
-        <div className="no-print sticky top-0 z-10 flex items-center justify-between border-b-2 border-stone-200 bg-white px-6 py-4">
-          <span className="text-xs sm:text-sm font-bold text-stone-700">
-            {t('billing.printReceiptBtn')}
-          </span>
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#0f292e] px-4 py-2 text-xs sm:text-sm font-bold text-white transition hover:bg-[#173a41] shadow-xs cursor-pointer"
-            >
-              <Printer className="h-4 w-4 text-amber-300" />
-              {t('common.print')}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl p-2 text-stone-500 hover:bg-stone-100 hover:text-stone-900 cursor-pointer"
-              aria-label="Close bill preview"
-            >
-              <X className="h-6 w-6" />
-            </button>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#091813]/75 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Invoice ${bill.invoiceNumber}`}
+    >
+      <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#d5c39c] bg-white shadow-2xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-200 bg-[#102820] px-6 py-4 text-white">
+          <div>
+            <h3 className="font-display text-lg font-bold">Guest Folio Invoice View</h3>
+            <p className="text-xs text-[#e2c283]">{bill.invoiceNumber}</p>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl p-2 text-white/80 transition hover:bg-white/10"
+            aria-label="Close invoice"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        <div id="printable-invoice" className="p-8 text-stone-900 font-sans">
-          <div className="flex flex-col justify-between gap-4 border-b-2 border-stone-200 pb-6 sm:flex-row">
+        <div className="space-y-6 p-7 sm:p-9">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#102820] pb-6">
             <div>
-              <h2 className="font-display text-2xl font-bold text-[#0f292e]">
-                {settings.propertyName}
-              </h2>
-              <p className="mt-1 text-xs text-stone-600">{settings.address}</p>
-              <p className="text-xs text-stone-600">
-                {settings.city}, {settings.state} – {settings.pincode}
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#c79a55] bg-[#102820] text-[#e2c283]">
+                  <Crown className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 className="font-display text-2xl font-bold tracking-wide text-[#102820]">
+                    SUN SHINE HOME STAY
+                  </h2>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#9b733b]">
+                    MALVAN, MAHARASHTRA
+                  </p>
+                </div>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-stone-600">
+                {settings.address}, {settings.city}, {settings.state} – {settings.pincode}
               </p>
-              <p className="mt-1 text-xs font-semibold text-stone-700">Phone: {settings.contactPhone}</p>
-              <p className="text-[11px] text-stone-500 mt-1">
-                Check-in: {settings.checkInTime} • Check-out: {settings.checkOutTime}
+              <p className="text-xs text-stone-600">
+                Phone: {settings.contactPhone}
+                {settings.email ? ` · Email: ${settings.email}` : ''}
               </p>
             </div>
-            <div className="sm:text-right">
-              <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
-                {t('billing.billNumber')}
+
+            <div className="text-left sm:text-right">
+              <span className="inline-block rounded-lg bg-[#102820] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#e2c283]">
+                {bill.billType === 'restaurant' ? 'Restaurant Bill' : 'Folio Invoice'}
+              </span>
+              <p className="mt-2 font-mono text-xl font-black text-[#102820]">
+                {bill.invoiceNumber}
               </p>
-              <p className="text-base font-black text-stone-900">{bill.invoiceNumber}</p>
-              <p className="mt-1 text-xs text-stone-600">
-                {t('common.date')}: {formatFullDate(bill.billDate)}
-              </p>
+              <p className="text-xs text-stone-500">Issued: {formatFullDate(bill.billDate)}</p>
               <div className="mt-2 sm:flex sm:justify-end">
                 <PaymentStatusBadge status={totals.derivedStatus} />
               </div>
             </div>
           </div>
 
-          <div className="my-5 grid grid-cols-1 gap-4 rounded-2xl border border-stone-200 bg-stone-50 p-4 sm:grid-cols-2">
-            <div>
-              <p className="text-xs font-bold uppercase text-stone-500">
-                Guest Details
+          <div className="grid gap-4 rounded-2xl border border-[#e7dfd1] bg-[#fbfaf7] p-5 sm:grid-cols-2">
+            <div className="space-y-1 text-xs text-stone-600">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                Guest Information
               </p>
-              <p className="mt-1 text-base font-bold text-stone-900">
-                {bill.guestName}
-              </p>
-              <p className="text-xs text-stone-700 font-semibold">{bill.guestPhone}</p>
+              <p className="text-base font-bold text-[#102820]">{bill.guestName}</p>
+              <p>Mobile: {bill.guestPhone || 'Not Provided'}</p>
+              {booking?.bookingCode && (
+                <p>
+                  Booking ID: <span className="font-mono font-semibold">{booking.bookingCode}</span>
+                </p>
+              )}
             </div>
-            <div className="sm:text-right">
-              <p className="text-xs font-bold uppercase text-stone-500">
-                Room Stay
+            <div className="space-y-1 text-xs text-stone-600 sm:text-right">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                Stay &amp; Room Summary
               </p>
-              <p className="mt-1 text-base font-bold text-stone-900">
-                Room #{bill.roomNumber} ({bill.nights} {bill.nights === 1 ? t('common.night') : t('common.nights')})
+              <p className="text-base font-bold text-[#102820]">
+                {bill.roomNumber === 'RESTAURANT'
+                  ? 'Restaurant Order'
+                  : `Room #${bill.roomNumber}${booking?.roomCategory ? ` · ${booking.roomCategory}` : ''}`}
               </p>
-              <p className="text-xs text-stone-700">
-                {formatINR(bill.roomRatePerNight)} {t('common.perNight')}
+              {booking ? (
+                <p>
+                  {formatFullDate(booking.checkInDate)} → {formatFullDate(booking.checkOutDate)} (
+                  {bill.nights} {bill.nights === 1 ? 'Night' : 'Nights'})
+                </p>
+              ) : (
+                bill.nights > 0 && (
+                  <p>
+                    Duration: {bill.nights} {bill.nights === 1 ? 'Night' : 'Nights'}
+                  </p>
+                )
+              )}
+              <p>
+                Payment Method:{' '}
+                <strong className="text-[#102820]">{bill.paymentMethod || 'Pay at Property'}</strong>
               </p>
             </div>
           </div>
 
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="border-b-2 border-stone-200 text-left text-xs font-bold uppercase text-stone-600">
-                <th className="py-3">Item Description</th>
-                <th className="py-3 text-right">Qty</th>
-                <th className="py-3 text-right">Rate</th>
-                <th className="py-3 text-right">Total</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-200 text-xs sm:text-sm">
-              <tr>
-                <td className="py-3.5 font-bold text-stone-900">
-                  Room Stay Charges — Room #{bill.roomNumber}
-                </td>
-                <td className="py-3.5 text-right font-medium">{bill.nights}</td>
-                <td className="py-3.5 text-right">{formatINR(bill.roomRatePerNight)}</td>
-                <td className="py-3.5 text-right font-black text-stone-900">
-                  {formatINR(totals.roomTotal)}
-                </td>
-              </tr>
-              {bill.items.map((item) => (
-                <tr key={item.id}>
-                  <td className="py-3 text-stone-800 font-medium">
-                    {item.description}
-                  </td>
-                  <td className="py-3 text-right">{item.quantity}</td>
-                  <td className="py-3 text-right">{formatINR(item.unitPrice)}</td>
-                  <td className="py-3 text-right font-bold text-stone-900">
-                    {formatINR(item.quantity * item.unitPrice)}
-                  </td>
+          <div className="overflow-hidden rounded-2xl border border-stone-200">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-stone-200 bg-[#102820] text-[10px] font-bold uppercase tracking-wider text-[#e2c283]">
+                <tr>
+                  <th className="px-4 py-3">Particulars</th>
+                  <th className="px-4 py-3 text-center">Qty / Nights</th>
+                  <th className="px-4 py-3 text-right">Rate</th>
+                  <th className="px-4 py-3 text-right">Amount</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {totals.roomTotal > 0 && (
+                  <tr className="bg-white">
+                    <td className="px-4 py-3">
+                      <p className="font-bold text-[#102820]">
+                        Room Stay Charges (Room #{bill.roomNumber})
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-center">{bill.nights}</td>
+                    <td className="px-4 py-3 text-right">{formatINR(bill.roomRatePerNight)}</td>
+                    <td className="px-4 py-3 text-right font-bold text-[#102820]">
+                      {formatINR(totals.roomTotal)}
+                    </td>
+                  </tr>
+                )}
 
-          <div className="mt-6 border-t-2 border-stone-200 pt-4">
-            <div className="ml-auto max-w-xs space-y-2 text-xs sm:text-sm">
-              <div className="flex justify-between text-stone-700">
-                <span>Room Charges</span>
+                {foodItems.length > 0 && (
+                  <>
+                    <tr className="bg-[#faf7f0]">
+                      <td
+                        colSpan={4}
+                        className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-[#8a652e]"
+                      >
+                        Restaurant &amp; Kitchen Charges
+                      </td>
+                    </tr>
+                    {foodItems.map((item) => (
+                      <tr key={item.id}>
+                        <td className="px-4 py-2.5 text-stone-800">{item.description}</td>
+                        <td className="px-4 py-2.5 text-center">{item.quantity}</td>
+                        <td className="px-4 py-2.5 text-right">{formatINR(item.unitPrice)}</td>
+                        <td className="px-4 py-2.5 text-right font-semibold text-stone-900">
+                          {formatINR(item.quantity * item.unitPrice)}
+                        </td>
+                      </tr>
+                    ))}
+                  </>
+                )}
+
+                {serviceItems.length > 0 && (
+                  <>
+                    <tr className="bg-[#faf7f0]">
+                      <td
+                        colSpan={4}
+                        className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-[#8a652e]"
+                      >
+                        Additional Services
+                      </td>
+                    </tr>
+                    {serviceItems.map((item) => (
+                      <tr key={item.id}>
+                        <td className="px-4 py-2.5 text-stone-800">{item.description}</td>
+                        <td className="px-4 py-2.5 text-center">{item.quantity}</td>
+                        <td className="px-4 py-2.5 text-right">{formatINR(item.unitPrice)}</td>
+                        <td className="px-4 py-2.5 text-right font-semibold text-stone-900">
+                          {formatINR(item.quantity * item.unitPrice)}
+                        </td>
+                      </tr>
+                    ))}
+                  </>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="rounded-2xl border border-stone-200 bg-[#fbfaf7] p-4 text-xs">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                Payment Transactions
+              </p>
+              {billPayments.length > 0 ? (
+                <ul className="mt-2.5 space-y-2">
+                  {billPayments.map((p) => (
+                    <li
+                      key={p.id}
+                      className="flex items-center justify-between border-b border-stone-200/70 pb-1.5 last:border-b-0 last:pb-0"
+                    >
+                      <div>
+                        <p className="font-semibold text-[#102820]">
+                          {p.method} ({p.paymentCode})
+                        </p>
+                        <p className="font-mono text-[10px] text-stone-500">
+                          Ref: {p.transactionRef || 'Counter Receipt'}
+                        </p>
+                      </div>
+                      <span className="font-bold text-emerald-800">{formatINR(p.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-stone-500">
+                  {bill.amountPaid > 0
+                    ? `Advance / recorded payment (${bill.paymentMethod || 'Recorded'})`
+                    : 'No payments logged against this invoice yet.'}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2 rounded-2xl border border-[#e7dfd1] bg-[#faf7f0] p-5 text-xs">
+              <div className="flex justify-between text-stone-600">
+                <span>Room Subtotal</span>
                 <span>{formatINR(totals.roomTotal)}</span>
               </div>
-              <div className="flex justify-between text-stone-700">
-                <span>Food &amp; Extra Items</span>
-                <span>{formatINR(totals.foodTotal + totals.serviceTotal)}</span>
+              <div className="flex justify-between text-stone-600">
+                <span>Restaurant Subtotal</span>
+                <span>{formatINR(totals.foodTotal)}</span>
               </div>
+              {totals.serviceTotal > 0 && (
+                <div className="flex justify-between text-stone-600">
+                  <span>Additional Services</span>
+                  <span>{formatINR(totals.serviceTotal)}</span>
+                </div>
+              )}
               {totals.discount > 0 && (
-                <div className="flex justify-between text-emerald-800 font-bold">
-                  <span>Discount</span>
-                  <span>-{formatINR(totals.discount)}</span>
+                <div className="flex justify-between font-semibold text-emerald-800">
+                  <span>Discounts</span>
+                  <span>− {formatINR(totals.discount)}</span>
                 </div>
               )}
-              {totals.taxAmount > 0 && (
-                <div className="flex justify-between text-stone-500">
-                  <span>GST ({bill.taxPercent}%)</span>
-                  <span>{formatINR(totals.taxAmount)}</span>
-                </div>
-              )}
-              <div className="flex justify-between border-t-2 border-stone-300 pt-2 text-base font-black text-stone-900">
-                <span>{t('billing.totalBill')}</span>
+              <div className="flex justify-between text-stone-600">
+                <span>Taxes &amp; GST ({bill.taxPercent}%)</span>
+                <span>{formatINR(totals.taxAmount)}</span>
+              </div>
+              <div className="flex justify-between border-t border-[#ddd4c3] pt-2.5 text-base font-bold text-[#102820]">
+                <span>Grand Total</span>
                 <span>{formatINR(totals.grandTotal)}</span>
               </div>
-              <div className="flex justify-between text-stone-700">
-                <span>{t('billing.moneyReceived')}</span>
-                <span>{formatINR(bill.amountPaid)}</span>
+              <div className="flex justify-between text-emerald-800">
+                <span>Amount Paid</span>
+                <span className="font-bold">{formatINR(bill.amountPaid)}</span>
               </div>
-              <div className="flex justify-between font-bold text-amber-900">
-                <span>{t('billing.balanceDueText')}</span>
+              <div className="flex justify-between border-t border-[#ddd4c3] pt-2.5 text-base font-black text-[#9b733b]">
+                <span>Balance Due</span>
                 <span>{formatINR(totals.balanceDue)}</span>
               </div>
             </div>
-          </div>
-
-          <div className="mt-8 border-t border-stone-200 pt-4 text-center text-[11px] text-stone-500">
-            Thank you for staying at {settings.propertyName}, Malvan!
           </div>
         </div>
       </div>

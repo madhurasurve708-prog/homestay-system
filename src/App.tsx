@@ -1,167 +1,116 @@
-import React, { useState } from 'react';
-import { Layout } from './components/Layout';
-import { NewBookingModal } from './components/NewBookingModal';
-import { useHmsState } from './hooks/useHmsState';
-import { BillingPage } from './pages/BillingPage';
-import { BookingsPage } from './pages/BookingsPage';
-import { CalendarPage } from './pages/CalendarPage';
-import { CheckInOutPage } from './pages/CheckInOutPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { RoomsPage } from './pages/RoomsPage';
-import { SettingsPage } from './pages/SettingsPage';
-import type { NavSection } from './types/hms';
+import React, { lazy, Suspense } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { PublicHomePage } from './pages/public/PublicHomePage';
+import { PublicLayout } from './pages/public/PublicLayout';
+import { ProtectedRoute } from './routes/ProtectedRoute';
 
-export const App: React.FC = () => {
-  const {
-    state,
-    updateRoomStatus,
-    updateRoomRate,
-    addBooking,
-    updateBookingStatus,
-    upsertBill,
-    updateFoodMenuItem,
-    toggleFoodAvailability,
-    updateSettings,
-    setPhotoOverride,
-    deleteBooking,
-    resetDemo,
-  } = useHmsState();
+const AdminApp = lazy(() => import('./pages/AdminApp'));
+const KitchenDashboard = lazy(() =>
+  import('./pages/KitchenDashboard').then((module) => ({
+    default: module.KitchenDashboard,
+  }))
+);
+const CheckoutDashboard = lazy(() =>
+  import('./pages/CheckoutDashboard').then((module) => ({
+    default: module.CheckoutDashboard,
+  }))
+);
+const LoginPage = lazy(() =>
+  import('./pages/public/LoginPage').then((module) => ({
+    default: module.LoginPage,
+  }))
+);
+const RoomDetailsPage = lazy(() =>
+  import('./pages/public/RoomDetailsPage').then((module) => ({
+    default: module.RoomDetailsPage,
+  }))
+);
+const PublicAboutPage = lazy(() =>
+  import('./pages/public/PublicPages').then((module) => ({
+    default: module.PublicAboutPage,
+  }))
+);
+const PublicContactPage = lazy(() =>
+  import('./pages/public/PublicPages').then((module) => ({
+    default: module.PublicContactPage,
+  }))
+);
+const PublicGalleryPage = lazy(() =>
+  import('./pages/public/PublicPages').then((module) => ({
+    default: module.PublicGalleryPage,
+  }))
+);
+const PublicRestaurantPage = lazy(() =>
+  import('./pages/public/RestaurantPage').then((module) => ({
+    default: module.RestaurantPage,
+  }))
+);
+const PublicRoomsPage = lazy(() =>
+  import('./pages/public/PublicPages').then((module) => ({
+    default: module.PublicRoomsPage,
+  }))
+);
+const ExperiencesPage = lazy(() =>
+  import('./pages/public/ExperiencesPage').then((module) => ({
+    default: module.ExperiencesPage,
+  }))
+);
 
-  const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
-  const [bookingModalOpen, setBookingModalOpen] = useState(false);
-  const [modalInitialRoom, setModalInitialRoom] = useState<string | undefined>(
-    undefined
-  );
-  const [modalInitialDate, setModalInitialDate] = useState<string | undefined>(
-    undefined
-  );
-  const [selectedBookingIdForBilling, setSelectedBookingIdForBilling] =
-    useState<string | null>(null);
+const PageLoading: React.FC = () => (
+  <div
+    role="status"
+    className="grid min-h-[50vh] place-items-center bg-[#f7f4ed] px-6 text-sm text-[#315447]"
+  >
+    Loading Sun Shine Home Stay…
+  </div>
+);
 
-  const openNewBookingModal = (roomNumber?: string, dateISO?: string) => {
-    setModalInitialRoom(roomNumber);
-    setModalInitialDate(dateISO);
-    setBookingModalOpen(true);
-  };
+export const App: React.FC = () => (
+  <BrowserRouter>
+    <Suspense fallback={<PageLoading />}>
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route index element={<PublicHomePage />} />
+          <Route path="rooms" element={<PublicRoomsPage />} />
+          <Route path="rooms/:roomNumber" element={<RoomDetailsPage />} />
+          <Route path="restaurant" element={<PublicRestaurantPage />} />
+          <Route path="experiences" element={<ExperiencesPage />} />
+          <Route path="gallery" element={<PublicGalleryPage />} />
+          <Route path="about" element={<PublicAboutPage />} />
+          <Route path="contact" element={<PublicContactPage />} />
+          <Route path="booking" element={<Navigate to="/rooms" replace />} />
+          <Route path="booking-confirmation/*" element={<Navigate to="/rooms" replace />} />
+          <Route path="login" element={<LoginPage />} />
+        </Route>
 
-  const openBillingForBooking = (bookingId: string) => {
-    setSelectedBookingIdForBilling(bookingId);
-    setActiveSection('billing');
-  };
-
-  return (
-    <>
-      <Layout
-        activeSection={activeSection}
-        onNavigate={setActiveSection}
-        onOpenNewBooking={() => openNewBookingModal()}
-        onResetDemo={resetDemo}
-        settings={state.settings}
-      >
-        {activeSection === 'dashboard' && (
-          <DashboardPage
-            rooms={state.rooms}
-            bookings={state.bookings}
-            bills={state.bills}
-            settings={state.settings}
-            customPhotoOverrides={state.customPhotoOverrides}
-            onNavigate={setActiveSection}
-            onOpenNewBooking={(roomNum) => openNewBookingModal(roomNum)}
-            onOpenBillingForBooking={openBillingForBooking}
-            onDeleteBooking={deleteBooking}
-            onUpdateRoomStatus={updateRoomStatus}
-            onResetDemo={resetDemo}
-          />
-        )}
-
-        {activeSection === 'rooms' && (
-          <RoomsPage
-            rooms={state.rooms}
-            bookings={state.bookings}
-            customPhotoOverrides={state.customPhotoOverrides}
-            onUpdateStatus={updateRoomStatus}
-            onUpdateRate={updateRoomRate}
-            onOpenNewBooking={(roomNum) => openNewBookingModal(roomNum)}
-          />
-        )}
-
-        {activeSection === 'bookings' && (
-          <BookingsPage
-            bookings={state.bookings}
-            onOpenNewBooking={() => openNewBookingModal()}
-            onUpdateBookingStatus={updateBookingStatus}
-            onOpenBillingForBooking={openBillingForBooking}
-            onNavigate={setActiveSection}
-            onDeleteBooking={deleteBooking}
-          />
-        )}
-
-        {activeSection === 'calendar' && (
-          <CalendarPage
-            rooms={state.rooms}
-            bookings={state.bookings}
-            onBookSlot={(roomNum, dateISO) =>
-              openNewBookingModal(roomNum, dateISO)
-            }
-          />
-        )}
-
-        {activeSection === 'checkin' && (
-          <CheckInOutPage
-            rooms={state.rooms}
-            bookings={state.bookings}
-            bills={state.bills}
-            onCheckInExisting={updateBookingStatus}
-            onWalkInCheckIn={addBooking}
-            onCheckOut={updateBookingStatus}
-            onOpenBillingForBooking={openBillingForBooking}
-          />
-        )}
-
-        {activeSection === 'billing' && (
-          <BillingPage
-            bills={state.bills}
-            foodMenu={state.foodMenu}
-            settings={state.settings}
-            selectedBookingIdForBilling={selectedBookingIdForBilling}
-            onUpsertBill={upsertBill}
-            onUpdateFoodMenuItem={updateFoodMenuItem}
-            onToggleFoodAvailability={toggleFoodAvailability}
-          />
-        )}
-
-        {activeSection === 'reports' && (
-          <ReportsPage
-            rooms={state.rooms}
-            bookings={state.bookings}
-            bills={state.bills}
-            onOpenBillingForBooking={openBillingForBooking}
-          />
-        )}
-
-        {activeSection === 'settings' && (
-          <SettingsPage
-            settings={state.settings}
-            customPhotoOverrides={state.customPhotoOverrides}
-            onUpdateSettings={updateSettings}
-            onSetPhotoOverride={setPhotoOverride}
-            onResetDemo={resetDemo}
-          />
-        )}
-      </Layout>
-
-      <NewBookingModal
-        isOpen={bookingModalOpen}
-        onClose={() => setBookingModalOpen(false)}
-        rooms={state.rooms}
-        bookings={state.bookings}
-        onCreateBooking={addBooking}
-        initialRoomNumber={modalInitialRoom}
-        initialCheckInDate={modalInitialDate}
-      />
-    </>
-  );
-};
+        <Route
+          path="admin"
+          element={
+            <ProtectedRoute role="admin">
+              {(user) => <AdminApp user={user} />}
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="kitchen"
+          element={
+            <ProtectedRoute role="kitchen">
+              {(user) => <KitchenDashboard user={user} />}
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="checkout"
+          element={
+            <ProtectedRoute role="checkout">
+              {(user) => <CheckoutDashboard user={user} />}
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
+  </BrowserRouter>
+);
 
 export default App;

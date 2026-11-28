@@ -111,19 +111,21 @@ export const PaymentStatusBadge: React.FC<{ status: PaymentStatus }> = ({ status
     Paid: 'bg-emerald-50 text-emerald-950 border-emerald-300 font-black',
     'Partially Paid': 'bg-amber-50 text-amber-950 border-amber-300 font-black',
     Pending: 'bg-rose-50 text-rose-950 border-rose-300 font-black',
+    Refunded: 'bg-stone-100 text-stone-800 border-stone-300 font-black',
   };
 
   const labelKeys: Record<PaymentStatus, string> = {
     Paid: 'status.paid',
     'Partially Paid': 'status.partiallyPaid',
     Pending: 'status.paymentDue',
+    Refunded: 'status.refunded',
   };
 
   return (
     <span
       className={`inline-flex items-center rounded-full border px-3 py-1 text-xs ${styles[status]}`}
     >
-      {t(labelKeys[status])}
+      {status === 'Refunded' ? 'Refunded' : t(labelKeys[status])}
     </span>
   );
 };

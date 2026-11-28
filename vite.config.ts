@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: process.env.NODE_ENV === 'production' ? '/homestay-system/' : '/',
+  base: '/',
   plugins: [react(), tailwindcss()],
   server: {
     host: true,
@@ -13,4 +13,3 @@ export default defineConfig({
     },
   },
 })
-

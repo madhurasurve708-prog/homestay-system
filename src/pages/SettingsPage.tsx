@@ -1,9 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
-  Database,
   Globe,
-  RotateCcw,
   Save,
   Upload,
 } from 'lucide-react';
@@ -26,11 +24,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   customPhotoOverrides,
   onUpdateSettings,
   onSetPhotoOverride,
-  onResetDemo,
 }) => {
   const { t, language, setLanguage } = useTranslation();
   const [form, setForm] = useState<PropertySettings>(settings);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  useEffect(() => {
+    setForm(settings);
+  }, [settings]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -215,7 +216,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
           <div>
             <label className="mb-1 block text-xs sm:text-sm font-bold text-stone-700">
-              Default GST / Tax Rate (%)
+              Room GST / Tax Rate (%)
             </label>
             <input
               type="number"
@@ -225,6 +226,67 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               onChange={(e) => setForm({ ...form, defaultTaxPercent: Number(e.target.value) })}
               className="w-full rounded-xl border-2 border-stone-300 px-3.5 py-2.5 text-sm font-bold text-stone-900"
             />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs sm:text-sm font-bold text-stone-700">
+              Restaurant Tax Rate (%)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={28}
+              value={form.restaurantTaxPercent ?? 5}
+              onChange={(e) => setForm({ ...form, restaurantTaxPercent: Number(e.target.value) })}
+              className="w-full rounded-xl border-2 border-stone-300 px-3.5 py-2.5 text-sm font-bold text-stone-900"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs sm:text-sm font-bold text-stone-700">
+              Property UPI ID
+            </label>
+            <input
+              type="text"
+              value={form.upiId ?? ''}
+              onChange={(e) => setForm({ ...form, upiId: e.target.value })}
+              className="w-full rounded-xl border-2 border-stone-300 px-3.5 py-2.5 text-sm font-mono text-stone-900"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs sm:text-sm font-bold text-stone-700">
+              Advance Payment (%)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              value={form.advancePercent ?? 30}
+              onChange={(e) => setForm({ ...form, advancePercent: Number(e.target.value) })}
+              className="w-full rounded-xl border-2 border-stone-300 px-3.5 py-2.5 text-sm font-bold text-stone-900"
+            />
+          </div>
+
+          <div className="sm:col-span-2 flex flex-wrap items-center gap-5 pt-2">
+            <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
+              <input
+                type="checkbox"
+                checked={form.payAtPropertyEnabled !== false}
+                onChange={(e) => setForm({ ...form, payAtPropertyEnabled: e.target.checked })}
+                className="h-4 w-4 accent-[#183a31]"
+              />
+              Allow Pay at Property
+            </label>
+            <label className="flex items-center gap-2 text-xs font-bold text-stone-700">
+              <input
+                type="checkbox"
+                checked={form.upiEnabled !== false}
+                onChange={(e) => setForm({ ...form, upiEnabled: e.target.checked })}
+                className="h-4 w-4 accent-[#183a31]"
+              />
+              Enable UPI Advance
+            </label>
           </div>
 
           <div className="sm:col-span-2 lg:col-span-3">
@@ -316,31 +378,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             );
           })}
         </div>
-      </section>
-
-      {/* Reset Demo State Section */}
-      <section className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-amber-950 font-bold text-base">
-            <Database className="h-5 w-5 text-amber-700" />
-            <span>Reset Demo Data</span>
-          </div>
-          <p className="text-xs sm:text-sm text-amber-900 mt-1">
-            Restores the clean 9-room hotel inventory and actual 22 food items.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (window.confirm('Reset all demo data back to clean actual 9-room configuration?')) {
-              onResetDemo();
-            }
-          }}
-          className="inline-flex items-center gap-2 rounded-xl bg-amber-800 px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-amber-900 shadow-xs cursor-pointer"
-        >
-          <RotateCcw className="h-4 w-4" />
-          Reset All
-        </button>
       </section>
     </div>
   );

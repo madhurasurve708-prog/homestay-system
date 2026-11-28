@@ -125,45 +125,45 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       <section aria-label="Key Hotel Numbers">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {/* Card 1: Empty Rooms */}
-          <div className="flex items-center gap-4 rounded-3xl border-2 border-emerald-300 bg-emerald-50/90 p-5 shadow-xs">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+          <div className="flex items-center gap-4 rounded-2xl border border-[#d6e0d3] bg-[#f0f3ea] p-5 shadow-sm">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#315c45] text-white shadow-sm">
               <DoorOpen className="h-9 w-9" />
             </span>
             <div>
-              <p className="text-3xl sm:text-4xl font-black text-emerald-950">
+              <p className="text-3xl font-bold text-[#183a31] sm:text-4xl">
                 {availableRooms} {t('common.empty')}
               </p>
-              <p className="text-sm font-bold text-emerald-900 mt-0.5">
+              <p className="mt-0.5 text-sm font-semibold text-[#496450]">
                 {t('dashboard.emptyRoomsDesc')}
               </p>
             </div>
           </div>
 
           {/* Card 2: Guests Inside */}
-          <div className="flex items-center gap-4 rounded-3xl border-2 border-sky-300 bg-sky-50/90 p-5 shadow-xs">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-sm">
+          <div className="flex items-center gap-4 rounded-2xl border border-[#d8e0de] bg-[#f0f4f2] p-5 shadow-sm">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#52736b] text-white shadow-sm">
               <DoorClosed className="h-9 w-9" />
             </span>
             <div>
-              <p className="text-3xl sm:text-4xl font-black text-sky-950">
+              <p className="text-3xl font-bold text-[#23453d] sm:text-4xl">
                 {occupiedRooms} {t('common.full')}
               </p>
-              <p className="text-sm font-bold text-sky-900 mt-0.5">
+              <p className="mt-0.5 text-sm font-semibold text-[#55746b]">
                 {t('dashboard.fullRoomsDesc')}
               </p>
             </div>
           </div>
 
           {/* Card 3: Today's Bills */}
-          <div className="flex items-center gap-4 rounded-3xl border-2 border-amber-300 bg-amber-50/90 p-5 shadow-xs">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-amber-600 text-white shadow-sm">
+          <div className="flex items-center gap-4 rounded-2xl border border-[#eadfc7] bg-[#f8f2e7] p-5 shadow-sm">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#b58b4c] text-white shadow-sm">
               <IndianRupee className="h-9 w-9" />
             </span>
             <div>
-              <p className="text-3xl sm:text-4xl font-black text-amber-950">
+              <p className="text-3xl font-bold text-[#654c2b] sm:text-4xl">
                 {formatINR(todaysRevenue)}
               </p>
-              <p className="text-sm font-bold text-amber-900 mt-0.5">
+              <p className="mt-0.5 text-sm font-semibold text-[#8f7042]">
                 {t('dashboard.todayCollectionDesc')}
               </p>
             </div>
@@ -192,10 +192,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <button
           type="button"
           onClick={() => onOpenNewBooking()}
-          className="group flex items-center justify-between rounded-3xl border-2 border-[#0f292e] bg-[#0f292e] p-5 text-left text-white shadow-md hover:bg-[#173a41] transition cursor-pointer"
+          className="group flex items-center justify-between rounded-2xl border border-[#173a32] bg-[#173a32] p-5 text-left text-white shadow-md transition hover:bg-[#285548] cursor-pointer"
         >
           <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber-400 text-stone-950">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#d2b778] text-[#183a31]">
               <CalendarPlus className="h-7 w-7" />
             </span>
             <div>

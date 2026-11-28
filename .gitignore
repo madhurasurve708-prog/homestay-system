@@ -1,7 +1,9 @@
 node_modules/
 dist/
 scratch/
-.env*
+.env
+.env.local
+.env.*.local
+server/data/
 .DS_Store
 Thumbs.db
-
