@@ -5,6 +5,7 @@ export type NavSection =
   | 'analytics'
   | 'rooms'
   | 'bookings'
+  | 'bookingRequests'
   | 'ota'
   | 'calendar'
   | 'checkin'
@@ -37,6 +38,8 @@ export type BookingSource =
 
 export type BookingStatus =
   | 'Pending'
+  | 'Accepted'
+  | 'Declined'
   | 'Confirmed'
   | 'Checked-in'
   | 'Checked-out'

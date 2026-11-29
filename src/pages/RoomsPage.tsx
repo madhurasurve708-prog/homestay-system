@@ -194,7 +194,10 @@ export const RoomsPage: React.FC<RoomsPageProps> = ({
           const activeBooking = bookings.find(
             (b) =>
               b.roomNumber === room.roomNumber &&
-              (b.status === 'Checked-in' || b.status === 'Confirmed' || b.status === 'Pending')
+              (b.status === 'Checked-in' ||
+                b.status === 'Confirmed' ||
+                b.status === 'Accepted' ||
+                b.status === 'Pending')
           );
 
           return (

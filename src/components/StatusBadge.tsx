@@ -51,6 +51,8 @@ export const BookingStatusBadge: React.FC<{ status: BookingStatus }> = ({ status
 
   const styles: Record<BookingStatus, string> = {
     Pending: 'bg-amber-50 text-amber-950 border-amber-300',
+    Accepted: 'bg-emerald-50 text-emerald-950 border-emerald-300',
+    Declined: 'bg-rose-50 text-rose-950 border-rose-300',
     Confirmed: 'bg-teal-50 text-teal-950 border-teal-300',
     'Checked-in': 'bg-sky-50 text-sky-950 border-sky-300 font-black',
     'Checked-out': 'bg-stone-100 text-stone-800 border-stone-300',
@@ -59,6 +61,8 @@ export const BookingStatusBadge: React.FC<{ status: BookingStatus }> = ({ status
 
   const labelKeys: Record<BookingStatus, string> = {
     Pending: 'status.pending',
+    Accepted: 'status.accepted',
+    Declined: 'status.declined',
     Confirmed: 'status.confirmed',
     'Checked-in': 'status.checkedIn',
     'Checked-out': 'status.checkedOut',

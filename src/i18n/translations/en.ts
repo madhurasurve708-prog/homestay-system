@@ -303,7 +303,7 @@ export const en = {
     home: {
       eyebrow: 'Coastal Boutique Homestay · Malvan',
       heroTitle1: 'Sun Shine',
-      heroTitle2: 'Konkan Sanctuary.',
+      heroTitle2: 'Home Stay',
       heroDesc: 'Nine peaceful rooms beside Malvan’s Rock Garden, shaded by coconut palms and paired with fresh, home-cooked Malvani seafood and coastal hospitality.',
       bookStayBtn: 'Explore Our Rooms',
       exploreRoomsBtn: 'Browse Malvani Menu',

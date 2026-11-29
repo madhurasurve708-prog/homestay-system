@@ -7,7 +7,6 @@ import {
   Car,
   ChevronRight,
   Clock3,
-  Compass,
   Fish,
   MapPin,
   Quote,
@@ -20,7 +19,6 @@ import {
   Wind,
 } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
-import { VERIFIED_PROPERTY_GALLERY } from '../../data/photoAssets';
 import { usePublicBootstrap } from '../../hooks/usePublicBootstrap';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { formatINR } from '../../utils/dateUtils';
@@ -59,42 +57,6 @@ export const PublicHomePage: React.FC = () => {
     ].includes(item.name)
   );
 
-  const malvanLandmarks =
-    language === 'mr'
-      ? [
-          {
-            name: 'मालवण रॉक गार्डन',
-            distance: '२ मिनिटे पायी',
-            detail: 'आमच्या गल्लीशेजारीच सूर्यास्त पाहण्यासाठी सुप्रसिद्ध खडकाळ किनारा व बगीचा.',
-          },
-          {
-            name: 'सिंधुदुर्ग जलदुर्ग',
-            distance: 'जेटी ५ मिनिटांवर',
-            detail: 'मालवण जेटीवरून सकाळच्या फेरी बोटीने १७व्या शतकातील ऐतिहासिक सागरी किल्ल्याची सफर.',
-          },
-          {
-            name: 'चिवला व तारकर्ली किनारे',
-            distance: '५–१५ मिनिटे',
-            detail: 'स्वच्छ निळे पाणी, डॉल्फिन सफारी आणि स्कूबा डायव्हिंगसाठी प्रसिद्ध किनारे.',
-          },
-        ]
-      : [
-          {
-            name: 'Malvan Rock Garden',
-            distance: '2 min walk',
-            detail: 'Iconic sunset promenade and dramatic coastal boulders right beside our lane.',
-          },
-          {
-            name: 'Sindhudurg Sea Fort',
-            distance: '5 min to jetty',
-            detail: '17th-century Maratha sea fortress accessible via morning ferries from Malvan Jetty.',
-          },
-          {
-            name: 'Chivla & Tarkarli Beaches',
-            distance: '5–15 min drive',
-            detail: 'Calm crescent bays famous for crystal water, dolphin spotting, and scuba diving.',
-          },
-        ];
 
   const testimonials =
     language === 'mr'
@@ -215,8 +177,8 @@ export const PublicHomePage: React.FC = () => {
         </div>
 
         {/* Floating Coastal Highlights Strip (Informational Only) */}
-        <div className="absolute inset-x-0 bottom-5 z-10 px-4 sm:px-6 lg:px-12">
-          <div className="mx-auto grid max-w-6xl gap-3 rounded-2xl border border-[#e6dcc8] bg-[#fffdf8]/98 p-4 text-[#20372e] shadow-[0_24px_70px_rgba(3,14,10,0.4)] backdrop-blur-md sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-center lg:rounded-full lg:px-7 lg:py-4">
+        <div className="absolute inset-x-0 bottom-10 z-10 px-4 sm:px-6 lg:bottom-14 lg:px-12">
+          <div className="mx-auto grid max-w-6xl gap-3 rounded-2xl border border-[#e6dcc8] bg-[#fffdf8]/98 p-4 text-[#20372e] shadow-[0_24px_70px_rgba(3,14,10,0.4)] backdrop-blur-md sm:grid-cols-2 lg:grid-cols-4 lg:items-center lg:rounded-2xl lg:px-7 lg:py-5">
             <div className="flex items-center gap-3 lg:border-r lg:border-[#e7dfd1] lg:pr-5">
               <BedDouble className="h-5 w-5 shrink-0 text-[#a88045]" />
               <div>
@@ -237,21 +199,24 @@ export const PublicHomePage: React.FC = () => {
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 lg:border-r lg:border-[#e7dfd1] lg:pr-5">
               <MapPin className="h-5 w-5 shrink-0 text-[#a88045]" />
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
                   Malvan, 416606
                 </p>
-                <p className="text-xs font-bold text-[#102820]">{t('pub.home.facBeach')}</p>
+                <p className="text-xs font-bold text-[#102820]">Location</p>
               </div>
             </div>
-            <Link
-              to="/gallery"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#102820] px-6 py-3 text-xs font-bold uppercase tracking-wider text-[#e5c27b] transition hover:bg-[#183a31]"
-            >
-              {t('pub.home.fullGallery')} <ArrowRight className="h-4 w-4" />
-            </Link>
+            <div className="flex items-center gap-3">
+              <MapPin className="h-5 w-5 shrink-0 text-[#a88045]" />
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
+                  Nearby Landmark
+                </p>
+                <p className="text-xs font-bold text-[#102820]">Near Rock Garden</p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -513,94 +478,6 @@ export const PublicHomePage: React.FC = () => {
                 <span className="shrink-0 text-base font-bold text-[#9b763f]">
                   {formatINR(dish.samplePrice)}
                 </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Malvan Tourism & Location */}
-      <section className="relative overflow-hidden bg-[#142e27] py-20 text-white sm:py-24">
-        <img
-          src="/images/verified/photo-1.jpg"
-          alt="Sun Shine Home Stay coastal surroundings"
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover opacity-20"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#102820]/95 via-[#102820]/88 to-[#102820]/70" />
-        <div className="relative mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#e1c48b]">
-                {t('pub.home.malvanEyebrow')}
-              </p>
-              <h2 className="mt-3 font-display text-4xl leading-tight sm:text-5xl">
-                {t('pub.home.malvanTitle1')}
-                <br />
-                {t('pub.home.malvanTitle2')}
-              </h2>
-            </div>
-            <Link
-              to="/experiences"
-              className="inline-flex items-center gap-2 rounded-full border border-white/35 px-6 py-3 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-white/10"
-            >
-              <Compass className="h-4 w-4 text-[#e1c48b]" /> {t('pub.home.viewMapBtn')}
-            </Link>
-          </div>
-
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {malvanLandmarks.map((spot) => (
-              <div
-                key={spot.name}
-                className="rounded-2xl border border-white/15 bg-white/5 p-6 backdrop-blur-sm"
-              >
-                <span className="inline-block rounded-full bg-[#c39a5a]/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#efdbad]">
-                  {spot.distance}
-                </span>
-                <h3 className="mt-4 font-display text-2xl text-white">{spot.name}</h3>
-                <p className="mt-2 text-sm leading-6 text-white/75">{spot.detail}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Property Gallery Preview using ALL 6 verified photos */}
-      <section className="bg-[#f0ede4] py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#9c7842]">
-                {t('pub.home.galleryEyebrow')}
-              </p>
-              <h2 className="mt-3 font-display text-4xl text-[#18362e] sm:text-5xl">
-                {t('pub.home.galleryTitle')}
-              </h2>
-            </div>
-            <NavLink
-              to="/gallery"
-              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#264b3c] hover:text-[#9c7842]"
-            >
-              {t('pub.home.fullGallery')} <ArrowRight className="h-4 w-4" />
-            </NavLink>
-          </div>
-
-          <div className="mt-9 grid grid-cols-2 gap-4 lg:grid-cols-3">
-            {VERIFIED_PROPERTY_GALLERY.map((asset) => (
-              <Link
-                to="/gallery"
-                key={asset.id}
-                className="group relative aspect-[4/3] overflow-hidden rounded-2xl border border-[#e3dac9] bg-white shadow-sm"
-              >
-                <img
-                  src={asset.url ?? ''}
-                  alt={asset.caption}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0b201a]/85 via-[#0b201a]/40 to-transparent p-4 text-white">
-                  <p className="text-xs font-bold tracking-wide">{asset.label}</p>
-                </div>
               </Link>
             ))}
           </div>

@@ -8,7 +8,7 @@ import {
   ChevronRight,
   ClipboardList,
   Crown,
-  Globe2,
+  Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -108,9 +108,9 @@ export const Layout: React.FC<LayoutProps> = ({
         heading: 'HOTEL MANAGEMENT',
         items: [
           { id: 'bookings', label: 'Booking Register', icon: ClipboardList },
+          { id: 'bookingRequests', label: 'Booking Requests', icon: Inbox },
           { id: 'rooms', label: 'Rooms Management', icon: BedDouble },
           { id: 'checkin', label: 'Check-in / Check-out', icon: UserCheck },
-          { id: 'ota', label: 'OTA Bookings', icon: Globe2 },
         ],
       },
       {

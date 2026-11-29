@@ -35,11 +35,6 @@ const PublicContactPage = lazy(() =>
     default: module.PublicContactPage,
   }))
 );
-const PublicGalleryPage = lazy(() =>
-  import('./pages/public/PublicPages').then((module) => ({
-    default: module.PublicGalleryPage,
-  }))
-);
 const PublicRestaurantPage = lazy(() =>
   import('./pages/public/RestaurantPage').then((module) => ({
     default: module.RestaurantPage,
@@ -50,12 +45,6 @@ const PublicRoomsPage = lazy(() =>
     default: module.PublicRoomsPage,
   }))
 );
-const ExperiencesPage = lazy(() =>
-  import('./pages/public/ExperiencesPage').then((module) => ({
-    default: module.ExperiencesPage,
-  }))
-);
-
 const PageLoading: React.FC = () => (
   <div
     role="status"
@@ -74,8 +63,6 @@ export const App: React.FC = () => (
           <Route path="rooms" element={<PublicRoomsPage />} />
           <Route path="rooms/:roomNumber" element={<RoomDetailsPage />} />
           <Route path="restaurant" element={<PublicRestaurantPage />} />
-          <Route path="experiences" element={<ExperiencesPage />} />
-          <Route path="gallery" element={<PublicGalleryPage />} />
           <Route path="about" element={<PublicAboutPage />} />
           <Route path="contact" element={<PublicContactPage />} />
           <Route path="booking" element={<Navigate to="/rooms" replace />} />

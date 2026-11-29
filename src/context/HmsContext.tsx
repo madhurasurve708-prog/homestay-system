@@ -416,6 +416,12 @@ export const HmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setState((prev) => {
         const target = prev.bookings.find((b) => b.id === bookingId);
         if (!target) return prev;
+        if (
+          (newStatus === 'Accepted' || newStatus === 'Declined') &&
+          target.status !== 'Pending'
+        ) {
+          return prev;
+        }
 
         const updatedBookings = prev.bookings.map((b) =>
           b.id === bookingId
@@ -432,7 +438,10 @@ export const HmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const roomBookings = updatedBookings.filter((b) => b.roomNumber === target.roomNumber);
         const hasCheckedIn = roomBookings.some((b) => b.status === 'Checked-in');
         const hasUpcoming = roomBookings.some(
-          (b) => b.status === 'Confirmed' || b.status === 'Pending'
+          (b) =>
+            b.status === 'Confirmed' ||
+            b.status === 'Accepted' ||
+            b.status === 'Pending'
         );
 
         const updatedRooms = prev.rooms.map((r) => {
@@ -446,6 +455,23 @@ export const HmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ...prev,
           rooms: updatedRooms,
           bookings: updatedBookings,
+          notifications:
+            newStatus === 'Accepted' || newStatus === 'Declined'
+              ? [
+                  {
+                    id: makeId('ntf'),
+                    targetRole: 'all',
+                    type: `booking_${newStatus.toLowerCase()}`,
+                    title: `Booking ${newStatus}: ${target.bookingCode}`,
+                    message: `${target.guest.fullName}'s ${target.source} request was ${newStatus.toLowerCase()}.`,
+                    relatedId: bookingId,
+                    severity: newStatus === 'Accepted' ? 'success' : 'info',
+                    isRead: false,
+                    createdAt: new Date().toISOString(),
+                  },
+                  ...prev.notifications,
+                ]
+              : prev.notifications,
           auditLogs: appendAudit(
             prev,
             `BOOKING_${newStatus.toUpperCase()}`,
@@ -525,7 +551,9 @@ export const HmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const updatedBookings = prev.bookings.filter((b) => b.id !== bookingId);
         const rem = updatedBookings.filter((b) => b.roomNumber === target.roomNumber);
         const hasCheckedIn = rem.some((b) => b.status === 'Checked-in');
-        const hasUpcoming = rem.some((b) => b.status === 'Confirmed' || b.status === 'Pending');
+        const hasUpcoming = rem.some(
+          (b) => b.status === 'Confirmed' || b.status === 'Accepted' || b.status === 'Pending'
+        );
         return {
           ...prev,
           bookings: updatedBookings,
@@ -586,7 +614,7 @@ export const HmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         checkOutDate: params.checkOutDate,
         guestsCount: 2,
         source: params.platform,
-        status: 'Confirmed',
+        status: 'Pending',
         externalReference:
           params.externalReference?.trim() ||
           `${params.platform.slice(0, 3).toUpperCase()}-${Math.floor(100000 + Math.random() * 899999)}`,

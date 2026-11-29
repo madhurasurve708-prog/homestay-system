@@ -62,16 +62,6 @@ export const PublicLayout: React.FC = () => {
       ],
     },
     { id: 'restaurant', label: t('pub.nav.restaurant'), to: '/restaurant' },
-    {
-      id: 'experiences',
-      label: t('pub.nav.experiences'),
-      to: '/experiences',
-      dropdown: [
-        { label: t('pub.nav.malvanSights'), to: '/experiences' },
-        { label: t('pub.nav.malvaniKitchen'), to: '/restaurant' },
-      ],
-    },
-    { id: 'gallery', label: t('pub.nav.gallery'), to: '/gallery' },
     { id: 'about', label: t('pub.nav.about'), to: '/about' },
     { id: 'contact', label: t('pub.nav.contact'), to: '/contact' },
   ];

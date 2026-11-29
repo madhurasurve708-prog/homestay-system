@@ -1,11 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  BedDouble,
   Bell,
-  CalendarClock,
   CalendarPlus,
   Check,
   CheckCircle2,
@@ -14,7 +12,6 @@ import {
   Crown,
   Eye,
   FileSpreadsheet,
-  History,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -25,8 +22,6 @@ import {
   Sparkles,
   UserCircle2,
   Users,
-  UtensilsCrossed,
-  Wallet,
   X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -58,6 +53,8 @@ import type {
 import { calculateBillTotals } from '../utils/billingUtils';
 import { formatFullDate, formatINR, getTodayISO } from '../utils/dateUtils';
 import { CheckoutHistorySection } from './CheckoutHistorySection';
+import { IncomingBookingRequests } from '../components/IncomingBookingRequests';
+import { BookingRequestsPage } from './BookingRequestsPage';
 
 interface CheckoutDashboardProps {
   user: AuthUser;
@@ -70,11 +67,14 @@ type CheckoutNav =
   | 'checkin'
   | 'checkout'
   | 'guestRecords'
+  | 'billing'
   | 'roomBills'
   | 'restaurantBills'
   | 'combinedBills'
   | 'billingHistory'
   | 'payments'
+  | 'billing'
+  | 'bookingRequests'
   | 'notifications'
   | 'profile';
 
@@ -156,6 +156,20 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
   const [roomNextStatus, setRoomNextStatus] = useState<'Available' | 'Maintenance'>('Available');
   const [ackPendingBalance, setAckPendingBalance] = useState(false);
   const [completedRecord, setCompletedRecord] = useState<CheckoutRecord | null>(null);
+  const [billingTab, setBillingTab] = useState<'room' | 'restaurant' | 'combined'>('combined');
+  const [billingBookingId, setBillingBookingId] = useState('');
+  const [profileEditing, setProfileEditing] = useState(false);
+  const [checkoutProfile, setCheckoutProfile] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(`checkout_profile_${user.username}`) || '{}');
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem(`checkout_profile_${user.username}`, JSON.stringify(checkoutProfile));
+  }, [checkoutProfile, user.username]);
 
   // Standalone Payment Desk State
   const [paymentBillId, setPaymentBillId] = useState('');
@@ -173,26 +187,20 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
       heading: 'MAIN',
       items: [
         { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-        { id: 'todaysCheckouts', label: "Today's Checkouts", icon: CalendarClock },
       ],
     },
     {
       heading: 'GUEST MANAGEMENT',
       items: [
-        { id: 'guestSearch', label: 'Guest Search', icon: Search },
+        { id: 'guestRecords', label: 'Guest Records', icon: Users },
         { id: 'checkin', label: 'Check-in', icon: LogIn },
         { id: 'checkout', label: 'Check-out', icon: ClipboardCheck },
-        { id: 'guestRecords', label: 'Guest Records', icon: Users },
       ],
     },
     {
       heading: 'BILLING',
       items: [
-        { id: 'roomBills', label: 'Room Bills', icon: BedDouble },
-        { id: 'restaurantBills', label: 'Restaurant Bills', icon: UtensilsCrossed },
-        { id: 'combinedBills', label: 'Combined Bills', icon: ReceiptIndianRupee },
-        { id: 'billingHistory', label: 'Billing History', icon: History },
-        { id: 'payments', label: 'Payments', icon: Wallet },
+        { id: 'billing', label: 'Billing & Payments', icon: ReceiptIndianRupee },
       ],
     },
     {
@@ -208,7 +216,10 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
 
   // Operational subsets
   const pendingArrivals = useMemo(
-    () => bookings.filter((b) => b.status === 'Pending' || b.status === 'Confirmed'),
+    () =>
+      bookings.filter(
+        (b) => b.status === 'Pending' || b.status === 'Accepted' || b.status === 'Confirmed'
+      ),
     [bookings]
   );
   const activeStays = useMemo(
@@ -685,6 +696,12 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
           {/* 1. OVERVIEW */}
           {nav === 'overview' && (
             <div className="space-y-6">
+              <IncomingBookingRequests
+                bookings={bookings}
+                settings={settings}
+                compact
+                onViewAll={() => setNav('bookingRequests')}
+              />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                 {[
                   { label: 'Expected Checkouts', value: todaysExpectedCheckouts.length, tone: 'text-[#102820]' },
@@ -788,6 +805,15 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
             </div>
           )}
 
+          {/* BOOKING REQUESTS FULL PAGE */}
+          {nav === 'bookingRequests' && (
+            <BookingRequestsPage
+              bookings={bookings}
+              settings={settings}
+              onBack={() => setNav('overview')}
+            />
+          )}
+
           {/* 2. TODAY'S CHECKOUTS */}
           {nav === 'todaysCheckouts' && (
             <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
@@ -859,7 +885,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <BookingStatusBadge status={b.status} />
-                      {(b.status === 'Pending' || b.status === 'Confirmed') && (
+                      {(b.status === 'Pending' || b.status === 'Accepted' || b.status === 'Confirmed') && (
                         <button
                           type="button"
                           onClick={() => {
@@ -1512,6 +1538,17 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
               <h2 className="font-display text-2xl font-bold text-[#102820]">
                 All Guest Stay Records ({bookings.length})
               </h2>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <div className="relative min-w-[260px] flex-1">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+                  <input
+                    value={guestSearch}
+                    onChange={(e) => setGuestSearch(e.target.value)}
+                    placeholder="Search guest name, booking ID, phone or room"
+                    className="h-10 w-full rounded-xl border border-stone-300 pl-9 pr-3 text-xs"
+                  />
+                </div>
+              </div>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
@@ -1523,10 +1560,14 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                       <th className="p-3">Room</th>
                       <th className="p-3">Dates</th>
                       <th className="p-3">Status</th>
+                      <th className="p-3 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100">
-                    {bookings.map((b) => (
+                    {bookings.filter((b) => {
+                      const q = guestSearch.trim().toLowerCase();
+                      return !q || `${b.guest.fullName} ${b.bookingCode} ${b.guest.phone} ${b.roomNumber}`.toLowerCase().includes(q);
+                    }).map((b) => (
                       <tr key={b.id}>
                         <td className="p-3 font-mono font-bold">{b.bookingCode}</td>
                         <td className="p-3 font-bold text-[#102820]">{b.guest.fullName}</td>
@@ -1543,10 +1584,129 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                         <td className="p-3">
                           <BookingStatusBadge status={b.status} />
                         </td>
+                        <td className="p-3 text-right">
+                          <button type="button" onClick={() => { setSelectedBookingId(b.id); setNav('checkout'); }}
+                            className="rounded-lg border border-stone-300 px-3 py-1.5 font-bold">View Details</button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </section>
+          )}
+
+          {/* Unified Billing & Payments */}
+          {nav === 'billing' && (
+            <section className="space-y-5">
+              <div className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-2xl font-bold text-[#102820]">Billing &amp; Payments</h2>
+                    <p className="text-xs text-stone-500">Create and review room, restaurant or combined folios.</p>
+                  </div>
+                  <div className="flex rounded-xl border border-stone-200 bg-[#faf8f3] p-1">
+                    {(['room', 'restaurant', 'combined'] as const).map((tab) => (
+                      <button key={tab} type="button" onClick={() => setBillingTab(tab)}
+                        className={`rounded-lg px-3 py-2 text-xs font-bold capitalize ${billingTab === tab ? 'bg-[#183a31] text-white' : 'text-stone-600'}`}>
+                        {tab === 'room' ? 'Room Bill' : tab === 'restaurant' ? 'Restaurant Bill' : 'Combined Bill'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="mt-5 grid gap-3 md:grid-cols-[1fr_auto]">
+                  <select value={billingBookingId} onChange={(e) => setBillingBookingId(e.target.value)}
+                    className="h-11 rounded-xl border border-stone-300 px-3 text-xs">
+                    <option value="">Select guest / booking</option>
+                    {bookings.filter((b) => b.status !== 'Cancelled').map((b) =>
+                      <option key={b.id} value={b.id}>{b.guest.fullName} · {b.bookingCode} · Room #{b.roomNumber}</option>
+                    )}
+                  </select>
+                  <button type="button" onClick={() => {
+                    const booking = bookings.find((b) => b.id === billingBookingId);
+                    if (!booking) { setFeedback({ type: 'err', text: 'Select a guest booking first.' }); return; }
+                    const existingIndex = bills.findIndex((b) => b.bookingId === booking.id);
+                    const unpaidOrders = foodOrders.filter((o) =>
+                      o.bookingId === booking.id &&
+                      o.paymentStatus !== 'Paid' &&
+                      !o.addedToRoomBill
+                    );
+                    const foodItems = billingTab === 'restaurant' || billingTab === 'combined'
+                      ? unpaidOrders.flatMap((o) => o.items.map((it) => ({
+                          id: `li-${o.id}-${it.menuItemId}`,
+                          description: `${it.name} (${o.orderCode})`,
+                          type: 'food' as const,
+                          quantity: it.quantity,
+                          unitPrice: it.unitPrice,
+                          orderId: o.id,
+                        })))
+                      : [];
+                    const roomBill = existingIndex >= 0 ? bills[existingIndex] : {
+                      id: `bill-${Date.now()}`,
+                      invoiceNumber: `INV-${Math.floor(1000 + Math.random() * 8999)}`,
+                      bookingId: booking.id,
+                      roomNumber: booking.roomNumber,
+                      guestName: booking.guest.fullName,
+                      guestPhone: booking.guest.phone,
+                      billDate: today,
+                      nights: 1,
+                      roomRatePerNight: booking.nightlyRateSnapshot,
+                      items: [],
+                      discountAmount: 0,
+                      taxPercent: settings.defaultTaxPercent,
+                      amountPaid: booking.advancePaid || 0,
+                      paymentStatus: 'Pending' as const,
+                    };
+                    upsertBill({
+                      ...roomBill,
+                      billType: billingTab,
+                      items: billingTab === 'room'
+                        ? (roomBill.items || []).filter((it) => it.type !== 'food')
+                        : billingTab === 'restaurant'
+                          ? foodItems
+                          : [...(roomBill.items || []).filter((it) => it.type !== 'food'), ...foodItems],
+                      roomRatePerNight: billingTab === 'restaurant' ? 0 : booking.nightlyRateSnapshot,
+                      nights: billingTab === 'restaurant' ? 0 : roomBill.nights,
+                    });
+                    setInvoiceTarget({ bill: { ...roomBill, billType: billingTab, items: billingTab === 'room' ? (roomBill.items || []).filter((it) => it.type !== 'food') : billingTab === 'restaurant' ? foodItems : [...(roomBill.items || []).filter((it) => it.type !== 'food'), ...foodItems], roomRatePerNight: billingTab === 'restaurant' ? 0 : booking.nightlyRateSnapshot, nights: billingTab === 'restaurant' ? 0 : roomBill.nights }, booking });
+                    setFeedback({ type: 'ok', text: `Created ${billingTab} bill for ${booking.guest.fullName}.` });
+                  }} className="h-11 rounded-xl bg-[#183a31] px-5 text-xs font-bold text-white">
+                    Create Bill
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
+                <h3 className="font-display text-xl text-[#102820]">Billing History</h3>
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full min-w-[760px] text-left text-xs">
+                    <thead><tr className="border-b bg-[#faf7f1] text-[10px] uppercase text-stone-500">
+                      <th className="p-3">Invoice</th><th className="p-3">Guest</th><th className="p-3">Booking</th>
+                      <th className="p-3">Bill Type</th><th className="p-3">Total</th><th className="p-3">Paid</th>
+                      <th className="p-3">Pending</th><th className="p-3">Status</th><th className="p-3"></th>
+                    </tr></thead>
+                    <tbody className="divide-y divide-stone-100">
+                      {bills.map((bill) => {
+                        const totals = calculateBillTotals(bill);
+                        const booking = bookings.find((b) => b.id === bill.bookingId);
+                        return (
+                          <tr key={bill.id}>
+                            <td className="p-3 font-bold">{bill.invoiceNumber}</td>
+                            <td className="p-3">{bill.guestName}</td>
+                            <td className="p-3">{booking?.bookingCode || bill.bookingId}</td>
+                            <td className="p-3 capitalize">{bill.billType || 'combined'}</td>
+                            <td className="p-3 font-bold">{formatINR(totals.grandTotal)}</td>
+                            <td className="p-3">{formatINR(bill.amountPaid)}</td>
+                            <td className="p-3">{formatINR(totals.balanceDue)}</td>
+                            <td className="p-3"><PaymentStatusBadge status={totals.derivedStatus} /></td>
+                            <td className="p-3 text-right"><button type="button" onClick={() => setInvoiceTarget({ bill, booking })}
+                              className="rounded-lg border border-stone-300 px-3 py-1.5 font-bold">View Bill</button></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </section>
           )}
@@ -1857,24 +2017,62 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
 
           {/* 13. PROFILE */}
           {nav === 'profile' && (
-            <section className="max-w-lg rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs text-xs">
-              <h2 className="font-display text-2xl font-bold text-[#102820]">
-                Checkout Staff Profile
-              </h2>
-              <dl className="mt-4 space-y-2.5">
-                <div>
-                  <dt className="text-stone-400">Name</dt>
-                  <dd className="font-bold text-[#102820]">{user.name}</dd>
+            <section className="grid max-w-4xl gap-5 rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs md:grid-cols-[220px_1fr]">
+              <div className="text-center">
+                <div className="mx-auto h-40 w-40 overflow-hidden rounded-2xl border border-[#d5ad67]/40 bg-[#f4efe4]">
+                  {checkoutProfile.photo
+                    ? <img src={checkoutProfile.photo} alt={user.name} className="h-full w-full object-cover" />
+                    : <div className="grid h-full place-items-center text-4xl font-bold text-[#183a31]">{user.name.charAt(0)}</div>}
                 </div>
-                <div>
-                  <dt className="text-stone-400">Username</dt>
-                  <dd className="font-mono font-bold text-[#102820]">{user.username}</dd>
+                <label className="mt-3 inline-block cursor-pointer rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold">
+                  Upload Photo
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => setCheckoutProfile((p: typeof checkoutProfile) => ({ ...p, photo: String(reader.result) }));
+                    reader.readAsDataURL(file);
+                  }} />
+                </label>
+                {checkoutProfile.photo && <button type="button" onClick={() => setCheckoutProfile((p: typeof checkoutProfile) => ({ ...p, photo: '' }))} className="ml-2 text-xs font-bold text-rose-700">Remove</button>}
+              </div>
+              <div>
+                <div className="flex items-center justify-between border-b border-[#eee6d8] pb-3">
+                  <h2 className="font-display text-2xl font-bold text-[#102820]">Checkout Staff Profile</h2>
+                  <button type="button" onClick={() => setProfileEditing((v) => !v)} className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold">
+                    {profileEditing ? 'Cancel' : 'Edit Profile'}
+                  </button>
                 </div>
-                <div>
-                  <dt className="text-stone-400">Assigned Portal</dt>
-                  <dd className="font-bold uppercase text-[#9b763f]">{user.role}</dd>
-                </div>
-              </dl>
+                {profileEditing ? (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {[
+                      ['fullName', user.name], ['staffId', checkoutProfile.staffId || 'CHK-001'],
+                      ['designation', checkoutProfile.designation || 'Checkout Staff'], ['department', checkoutProfile.department || 'Front Office'],
+                      ['phone', checkoutProfile.phone || user.username], ['dateJoined', checkoutProfile.dateJoined || '2024-01-01'],
+                    ].map(([key, value]) => (
+                      <label key={key} className="text-[11px] font-semibold capitalize text-stone-500">
+                        {key.replace(/([A-Z])/g, ' $1')}
+                        <input value={checkoutProfile[key] ?? value} onChange={(e) => setCheckoutProfile((p: typeof checkoutProfile) => ({ ...p, [key]: e.target.value }))}
+                          className="mt-1 h-10 w-full rounded-lg border border-stone-300 px-3 text-xs text-[#102820]" />
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
+                    {[
+                      ['Full Name', checkoutProfile.fullName || user.name], ['Staff ID', checkoutProfile.staffId || 'CHK-001'],
+                      ['Designation', checkoutProfile.designation || 'Checkout Staff'], ['Department', checkoutProfile.department || 'Front Office'],
+                      ['Login ID', user.username], ['Phone', checkoutProfile.phone || 'Not provided'],
+                      ['Account Status', 'Active'], ['Date Joined', checkoutProfile.dateJoined || '2024-01-01'],
+                    ].map(([label, value]) => <div key={label} className="rounded-xl bg-[#faf8f3] p-3"><dt className="text-[10px] uppercase text-stone-400">{label}</dt><dd className="mt-1 font-bold text-[#18362e]">{value}</dd></div>)}
+                  </dl>
+                )}
+                {profileEditing && <button type="button" onClick={() => {
+                  localStorage.setItem(`checkout_profile_${user.username}`, JSON.stringify(checkoutProfile));
+                  setProfileEditing(false);
+                  setFeedback({ type: 'ok', text: 'Checkout profile saved.' });
+                }} className="mt-4 rounded-lg bg-[#183a31] px-4 py-2 text-xs font-bold text-white">Save Changes</button>}
+              </div>
             </section>
           )}
         </main>

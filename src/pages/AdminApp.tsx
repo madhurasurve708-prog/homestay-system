@@ -23,6 +23,7 @@ import {
   AdminRestaurantOrdersMonitor,
 } from './AdminRestaurantPages';
 import { AdminStaffSection } from './AdminStaffSection';
+import { BookingRequestsPage } from './BookingRequestsPage';
 import { BookingsPage } from './BookingsPage';
 import { CheckInOutPage } from './CheckInOutPage';
 import { ReportsPage } from './ReportsPage';
@@ -248,7 +249,9 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
             checkoutHistory={checkoutHistory}
             payments={payments}
             auditLogs={auditLogs}
+            settings={settings}
             onNavigateTab={(tab) => setActiveSection(tab as NavSection)}
+            onViewAll={() => setActiveSection('bookingRequests')}
             onViewBookingDetails={(bookingId) => {
               setSearchSelectedBookingId(bookingId);
               setActiveSection('bookings');
@@ -257,6 +260,14 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
         )}
 
         {activeSection === 'analytics' && <AdminAnalyticsSection kpis={kpis} charts={charts} />}
+
+        {activeSection === 'bookingRequests' && (
+          <BookingRequestsPage
+            bookings={bookings}
+            settings={settings}
+            onBack={() => setActiveSection('dashboard')}
+          />
+        )}
 
         {activeSection === 'bookings' && (
           <BookingsPage

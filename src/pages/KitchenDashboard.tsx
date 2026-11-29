@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   CheckCircle2,
@@ -84,6 +84,19 @@ export const KitchenDashboard: React.FC<KitchenDashboardProps> = ({ user }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [waFallbackLink, setWaFallbackLink] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<'All' | 'New' | 'Accepted' | 'Preparing' | 'Ready' | 'Served'>('All');
+  const [profileEditing, setProfileEditing] = useState(false);
+  const [kitchenProfile, setKitchenProfile] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(`kitchen_profile_${user.username}`) || '{}');
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem(`kitchen_profile_${user.username}`, JSON.stringify(kitchenProfile));
+  }, [kitchenProfile, user.username]);
 
   const orders = state.foodOrders;
   const menuItems = state.foodMenu;
@@ -108,10 +121,8 @@ export const KitchenDashboard: React.FC<KitchenDashboardProps> = ({ user }) => {
 
   const navItems: { id: KitchenNav; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'overview', label: 'Kitchen Overview', icon: LayoutDashboard },
-    { id: 'incoming', label: 'Incoming Orders', icon: ShoppingBag },
-    { id: 'preparing', label: 'Preparing Orders', icon: Flame },
-    { id: 'ready', label: 'Ready Orders', icon: CheckCircle2 },
-    { id: 'completed', label: 'Completed Orders', icon: PackageCheck },
+    { id: 'incoming', label: 'Orders Queue', icon: ShoppingBag },
+    { id: 'completed', label: 'Order History', icon: PackageCheck },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'profile', label: 'Profile', icon: UserCircle2 },
   ];
@@ -156,7 +167,7 @@ export const KitchenDashboard: React.FC<KitchenDashboardProps> = ({ user }) => {
 
   const displayedOrders =
     nav === 'incoming'
-      ? incomingOrders
+      ? orders.filter((o) => !['Completed', 'Cancelled'].includes(o.status))
       : nav === 'preparing'
         ? preparingOrders
         : nav === 'ready'
@@ -383,28 +394,83 @@ export const KitchenDashboard: React.FC<KitchenDashboardProps> = ({ user }) => {
               </div>
             </section>
           ) : nav === 'profile' ? (
-            <section className="max-w-lg rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs text-xs">
-              <h2 className="font-display text-2xl font-bold text-[#102820]">
-                Kitchen Staff Profile
-              </h2>
-              <dl className="mt-4 space-y-2.5">
-                <div>
-                  <dt className="text-stone-400">Name</dt>
-                  <dd className="font-bold text-[#102820]">{user.name}</dd>
+            <section className="grid max-w-4xl gap-5 rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs md:grid-cols-[220px_1fr]">
+              <div className="text-center">
+                <div className="mx-auto h-40 w-40 overflow-hidden rounded-2xl border border-[#d5ad67]/40 bg-[#f4efe4]">
+                  {kitchenProfile.photo
+                    ? <img src={kitchenProfile.photo} alt={user.name} className="h-full w-full object-cover" />
+                    : <div className="grid h-full place-items-center text-4xl font-bold text-[#183a31]">{user.name.charAt(0)}</div>}
                 </div>
-                <div>
-                  <dt className="text-stone-400">Username</dt>
-                  <dd className="font-mono font-bold text-[#102820]">{user.username}</dd>
+                <label className="mt-3 inline-block cursor-pointer rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold">
+                  Upload Photo
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => setKitchenProfile((p: typeof kitchenProfile) => ({ ...p, photo: String(reader.result) }));
+                    reader.readAsDataURL(file);
+                  }} />
+                </label>
+                {kitchenProfile.photo && <button type="button" onClick={() => setKitchenProfile((p: typeof kitchenProfile) => ({ ...p, photo: '' }))} className="ml-2 text-xs font-bold text-rose-700">Remove</button>}
+              </div>
+              <div>
+                <div className="flex items-center justify-between border-b border-[#eee6d8] pb-3">
+                  <h2 className="font-display text-2xl font-bold text-[#102820]">Kitchen Staff Profile</h2>
+                  <button type="button" onClick={() => setProfileEditing((v) => !v)} className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold">
+                    {profileEditing ? 'Cancel' : 'Edit Profile'}
+                  </button>
                 </div>
-                <div>
-                  <dt className="text-stone-400">Assigned Role</dt>
-                  <dd className="font-bold uppercase text-[#9b763f]">{user.role}</dd>
-                </div>
-              </dl>
+                {profileEditing ? (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {[
+                      ['fullName', user.name],
+                      ['staffId', kitchenProfile.staffId || 'KIT-001'],
+                      ['designation', kitchenProfile.designation || 'Kitchen Staff'],
+                      ['department', kitchenProfile.department || 'Kitchen'],
+                      ['phone', kitchenProfile.phone || user.username],
+                      ['dateJoined', kitchenProfile.dateJoined || '2024-01-01'],
+                    ].map(([key, value]) => (
+                      <label key={key} className="text-[11px] font-semibold text-stone-500 capitalize">
+                        {key.replace(/([A-Z])/g, ' $1')}
+                        <input value={kitchenProfile[key] ?? value} onChange={(e) => setKitchenProfile((p: typeof kitchenProfile) => ({ ...p, [key]: e.target.value }))}
+                          className="mt-1 h-10 w-full rounded-lg border border-stone-300 px-3 text-xs text-[#102820]" />
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
+                    {[
+                      ['Full Name', kitchenProfile.fullName || user.name], ['Staff ID', kitchenProfile.staffId || 'KIT-001'],
+                      ['Designation', kitchenProfile.designation || 'Kitchen Staff'], ['Department', kitchenProfile.department || 'Kitchen'],
+                      ['Login ID', user.username], ['Phone', kitchenProfile.phone || 'Not provided'],
+                      ['Account Status', 'Active'], ['Date Joined', kitchenProfile.dateJoined || '2024-01-01'],
+                    ].map(([label, value]) => <div key={label} className="rounded-xl bg-[#faf8f3] p-3"><dt className="text-[10px] uppercase text-stone-400">{label}</dt><dd className="mt-1 font-bold text-[#18362e]">{value}</dd></div>)}
+                  </dl>
+                )}
+                {profileEditing && <button type="button" onClick={() => {
+                  localStorage.setItem(`kitchen_profile_${user.username}`, JSON.stringify(kitchenProfile));
+                  setProfileEditing(false);
+                  setToast('Kitchen profile saved.');
+                }} className="mt-4 rounded-lg bg-[#183a31] px-4 py-2 text-xs font-bold text-white">Save Profile</button>}
+              </div>
             </section>
           ) : (
-            <div className="grid gap-5 md:grid-cols-2">
-              {displayedOrders.map((order) => {
+            <div className="space-y-4">
+              {nav === 'incoming' && (
+                <div className="flex flex-wrap gap-2 rounded-xl border border-[#e6dfd2] bg-white p-2">
+                  {(['All', 'New', 'Accepted', 'Preparing', 'Ready', 'Served'] as const).map((tab) => (
+                    <button key={tab} type="button" onClick={() => setOrderStatusFilter(tab)}
+                      className={`rounded-lg px-3 py-2 text-xs font-bold ${orderStatusFilter === tab ? 'bg-[#183a31] text-white' : 'text-stone-600 hover:bg-[#f4efe4]'}`}>
+                      {tab}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="grid gap-5 md:grid-cols-2">
+              {displayedOrders
+                .filter((order) => nav !== 'incoming' || orderStatusFilter === 'All'
+                  || (orderStatusFilter === 'New' ? order.status === 'Pending' : order.status === orderStatusFilter))
+                .map((order) => {
                 const nextAction = NEXT_STATUS[order.status];
                 return (
                   <article
@@ -511,11 +577,13 @@ export const KitchenDashboard: React.FC<KitchenDashboardProps> = ({ user }) => {
                 );
               })}
 
-              {displayedOrders.length === 0 && (
+              {displayedOrders.filter((order) => nav !== 'incoming' || orderStatusFilter === 'All'
+                || (orderStatusFilter === 'New' ? order.status === 'Pending' : order.status === orderStatusFilter)).length === 0 && (
                 <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center text-sm text-stone-500 md:col-span-2">
                   No orders in this queue.
                 </div>
               )}
+              </div>
             </div>
           )}
         </main>

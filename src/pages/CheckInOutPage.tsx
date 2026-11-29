@@ -39,7 +39,9 @@ export const CheckInOutPage: React.FC<CheckInOutPageProps> = ({
   const todaysArrivals = useMemo(
     () =>
       bookings.filter(
-        (b) => (b.status === 'Pending' || b.status === 'Confirmed') && b.checkInDate <= today
+        (b) =>
+          (b.status === 'Pending' || b.status === 'Accepted' || b.status === 'Confirmed') &&
+          b.checkInDate <= today
       ),
     [bookings, today]
   );
