@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sun Shine Home Stay</title>
+    <script>
+      // GitHub Pages SPA redirect: converts deep path into hash route
+      var path = window.location.pathname;
+      var repo = '/homestay-system';
+      if (path.startsWith(repo)) {
+        var subpath = path.slice(repo.length);
+        if (!subpath || subpath === '/') {
+          window.location.replace(repo + '/' + window.location.search + window.location.hash);
+        } else {
+          window.location.replace(repo + '/#' + subpath + window.location.search + window.location.hash);
+        }
+      } else {
+        window.location.replace('/#' + path + window.location.search + window.location.hash);
+      }
+    </script>
+  </head>
+  <body>
+  </body>
+</html>

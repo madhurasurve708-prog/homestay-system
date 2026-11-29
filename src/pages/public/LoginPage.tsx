@@ -16,6 +16,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { DEMO_CREDENTIALS, getRoleDashboardPath } from '../../data/demoCredentials';
+import { PHOTO_ASSETS } from '../../data/photoAssets';
 
 export const LoginPage: React.FC = () => {
   const { login, user, logout } = useAuth();
@@ -81,7 +82,7 @@ export const LoginPage: React.FC = () => {
     <section className="grid min-h-[780px] bg-[#f4f0e7] lg:grid-cols-[1.05fr_.95fr]">
       <div className="relative hidden min-h-[780px] overflow-hidden lg:block">
         <img
-          src="/images/verified/photo-1.jpg"
+          src={PHOTO_ASSETS['exterior-main']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-1.jpg`}
           alt="Sun Shine Home Stay in Malvan"
           className="absolute inset-0 h-full w-full object-cover"
         />

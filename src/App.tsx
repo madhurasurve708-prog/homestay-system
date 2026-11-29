@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PublicHomePage } from './pages/public/PublicHomePage';
 import { PublicLayout } from './pages/public/PublicLayout';
 import { ProtectedRoute } from './routes/ProtectedRoute';
@@ -55,7 +55,7 @@ const PageLoading: React.FC = () => (
 );
 
 export const App: React.FC = () => (
-  <BrowserRouter>
+  <HashRouter>
     <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route element={<PublicLayout />}>
@@ -97,7 +97,7 @@ export const App: React.FC = () => (
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
-  </BrowserRouter>
+  </HashRouter>
 );
 
 export default App;

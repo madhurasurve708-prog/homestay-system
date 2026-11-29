@@ -21,6 +21,7 @@ import {
 import { Link, NavLink } from 'react-router-dom';
 import { usePublicBootstrap } from '../../hooks/usePublicBootstrap';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { PHOTO_ASSETS } from '../../data/photoAssets';
 import { formatINR } from '../../utils/dateUtils';
 
 const reveal = {
@@ -106,7 +107,7 @@ export const PublicHomePage: React.FC = () => {
       {/* Cinematic Hero (Informational Showcase — No Public Room Booking) */}
       <section className="relative min-h-[760px] overflow-hidden bg-[#10241f] text-white sm:min-h-[840px]">
         <img
-          src="/images/verified/photo-1.jpg"
+          src={PHOTO_ASSETS['exterior-main']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-1.jpg`}
           alt="Sun Shine Home Stay nestled among coconut palms in Malvan"
           fetchPriority="high"
           className="absolute inset-0 h-full w-full object-cover object-[62%_50%]"
@@ -234,7 +235,7 @@ export const PublicHomePage: React.FC = () => {
           className="relative mx-auto w-full max-w-[620px]"
         >
           <img
-            src="/images/verified/photo-2.jpg"
+            src={PHOTO_ASSETS['standard-cottage']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-2.jpg`}
             alt="Warm wooden-bed guest room at Sun Shine Home Stay"
             loading="lazy"
             className="h-[390px] w-[84%] rounded-[2rem] object-cover shadow-lg sm:h-[490px]"
@@ -325,7 +326,7 @@ export const PublicHomePage: React.FC = () => {
                 slug: 'Standard' as const,
                 description: t('pub.home.stdDesc'),
                 rate: standardRate,
-                image: '/images/verified/photo-2.jpg',
+                image: PHOTO_ASSETS['standard-cottage']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-2.jpg`,
                 tag:
                   language === 'mr'
                     ? `${standardRooms.length} स्टँडर्ड रूम्स · कमाल ५ पाहुणे (S1)`
@@ -341,7 +342,7 @@ export const PublicHomePage: React.FC = () => {
                 slug: 'Deluxe' as const,
                 description: t('pub.home.dlxDesc'),
                 rate: deluxeRate,
-                image: '/images/verified/photo-3.jpeg',
+                image: PHOTO_ASSETS['deluxe-room-1']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-3.jpeg`,
                 tag:
                   language === 'mr'
                     ? `${deluxeRooms.length} डीलक्स रूम्स · स्प्लिट एसी व बाल्कनी`

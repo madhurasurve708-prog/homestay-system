@@ -96,7 +96,7 @@ export const RoomDetailsPage: React.FC = () => {
           <div className="space-y-3">
             <div className="overflow-hidden rounded-[1.5rem] border border-[#e6dfd2] bg-white shadow-sm">
               <img
-                src={galleryPhotos[activePhotoIndex]?.url ?? '/images/verified/photo-1.jpg'}
+                src={galleryPhotos[activePhotoIndex]?.url ?? PHOTO_ASSETS['exterior-main']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-1.jpg`}
                 alt={galleryPhotos[activePhotoIndex]?.caption ?? room.name}
                 className="aspect-[16/10] w-full object-cover"
               />

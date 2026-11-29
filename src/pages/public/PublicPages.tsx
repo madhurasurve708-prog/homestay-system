@@ -122,7 +122,7 @@ export const PublicRoomsPage: React.FC = () => {
               >
                 <div className="relative aspect-[16/11] overflow-hidden bg-[#eae4d8]">
                   <img
-                    src={photoAsset?.url ?? '/images/verified/photo-1.jpg'}
+                    src={photoAsset?.url ?? PHOTO_ASSETS['exterior-main']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-1.jpg`}
                     alt={`${room.name} (${room.category})`}
                     loading="lazy"
                     className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
@@ -465,7 +465,7 @@ export const PublicAboutPage: React.FC = () => {
       <div className="mx-auto max-w-7xl space-y-16 px-5 pt-12 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
           <img
-            src="/images/verified/photo-1.jpg"
+            src={PHOTO_ASSETS['exterior-main']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-1.jpg`}
             alt="Sun Shine Home Stay in Medha Rajkot, Malvan"
             className="h-[340px] w-full rounded-[1.5rem] object-cover shadow-lg sm:h-[480px]"
           />

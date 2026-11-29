@@ -91,7 +91,7 @@ export const PublicBookingPage: React.FC = () => {
   const selectedPhoto = useMemo(() => {
     const fallbackId = roomChoice === 'Deluxe' ? 'deluxe-ac-suite' : 'standard-cottage';
     const asset = PHOTO_ASSETS[selectedRoom?.photoId || fallbackId] ?? PHOTO_ASSETS[fallbackId];
-    return asset?.url || '/images/verified/photo-2.jpg';
+    return asset?.url || PHOTO_ASSETS['standard-cottage']?.url || `${import.meta.env.BASE_URL}images/verified/photo-2.jpg`;
   }, [roomChoice, selectedRoom]);
 
   const continueToDetails = () => {
