@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useHms } from '../../context/HmsContext';
 import { DISH_DESC_MR } from '../../data/bilingualPublicCopy';
+import { getFoodDishImage } from '../../data/foodImages';
 import { useTranslation } from '../../i18n/LanguageContext';
 import type { FoodCategory, FoodMenuItem, FoodOrderStatus, PaymentMethod } from '../../types/hms';
 import { formatINR } from '../../utils/dateUtils';
@@ -23,36 +24,8 @@ type MenuFilter = 'All' | 'Breakfast' | 'Veg' | 'Non-Veg' | 'Fish Thali' | 'Fish
 
 interface MenuCardItem extends FoodMenuItem {
   description: string;
-  photo: string;
+  photo: string | null;
 }
-
-const imageUrl = (id: string) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=960&q=80`;
-
-const itemPhotography: Record<string, string> = {
-  'f-bf-1': 'photo-1556679343-c7306c1976bc',
-  'f-bf-2': 'photo-1509042239860-f550ce710b93',
-  'f-bf-3': 'photo-1547592180-85f173990554',
-  'f-bf-4': 'photo-1589301760014-d929f3979dbc',
-  'f-bf-5': 'photo-1563805042-7684c019e1cb',
-  'f-bf-6': 'photo-1606755962773-d324e0a13086',
-  'f-bf-7': 'photo-1525351484163-7529414344d8',
-  'f-bf-8': 'photo-1604152135912-04a022e23696',
-  'f-veg-1': 'photo-1540189549336-e6e99c3679fe',
-  'f-veg-2': 'photo-1596797038530-2c107229654b',
-  'f-nveg-1': 'photo-1565557623262-b51c2513a641',
-  'f-nveg-2': 'photo-1567188040759-fb8a883dc6d8',
-  'f-fth-1': 'photo-1565680018434-b513d5e5fd47',
-  'f-fth-2': 'photo-1631292784640-2b24be784d5d',
-  'f-fth-3': 'photo-1546833999-b9f581a1996d',
-  'f-fth-4': 'photo-1574484284002-952d92456975',
-  'f-fth-5': 'photo-1567337710282-00832b415979',
-  'f-ffr-1': 'photo-1604908176997-125f25cc6f3d',
-  'f-ffr-2': 'photo-1555939594-58d7cb561ad1',
-  'f-ffr-3': 'photo-1569718212165-3a8278d5f624',
-  'f-ffr-4': 'photo-1600891964599-f61ba0e24092',
-  'f-ffr-5': 'photo-1559847844-5315695dadae',
-};
 
 const filters: MenuFilter[] = ['All', 'Breakfast', 'Veg', 'Non-Veg', 'Fish Thali', 'Fish Fry'];
 const ORDER_STEPS: FoodOrderStatus[] = [
@@ -133,7 +106,7 @@ export const RestaurantPage: React.FC = () => {
           language === 'mr'
             ? DISH_DESC_MR[item.id] || item.description || 'ताज्या चवीसह घरगुती पद्धतीने तयार.'
             : item.description || 'Freshly prepared with care.',
-        photo: itemPhotography[item.id] ? imageUrl(itemPhotography[item.id]) : '',
+        photo: getFoodDishImage(item.id),
       })),
     [menuItems, language]
   );
@@ -261,7 +234,7 @@ export const RestaurantPage: React.FC = () => {
       <div className="relative overflow-hidden bg-[#102820] px-5 pb-12 pt-16 text-white sm:pb-16 lg:px-8">
         <div className="absolute inset-0 opacity-25">
           <img
-            src={imageUrl('photo-1504674900247-0877df9cc836')}
+            src={getFoodDishImage('f-fth-5') ?? undefined}
             alt=""
             className="h-full w-full object-cover"
           />

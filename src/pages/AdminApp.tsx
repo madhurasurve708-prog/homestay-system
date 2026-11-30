@@ -1,10 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Bell, CheckCheck, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { ExitConfirmationModal } from '../components/ExitConfirmationModal';
 import { Layout, type GlobalSearchMatch } from '../components/Layout';
 import { NewBookingModal } from '../components/NewBookingModal';
 import { useAuth } from '../context/AuthContext';
 import { useHms } from '../context/HmsContext';
+import { useDashboardHistory } from '../hooks/useDashboardHistory';
 import type { NewBookingInput } from '../hooks/useHmsState';
 import type { AuthUser } from '../services/authService';
 import type { NavSection } from '../types/hms';
@@ -30,6 +32,26 @@ import { ReportsPage } from './ReportsPage';
 import { RoomsPage } from './RoomsPage';
 import { SettingsPage } from './SettingsPage';
 
+const VALID_ADMIN_SECTIONS: readonly NavSection[] = [
+  'dashboard',
+  'analytics',
+  'rooms',
+  'bookings',
+  'bookingRequests',
+  'ota',
+  'calendar',
+  'checkin',
+  'checkoutOversight',
+  'restaurant',
+  'restaurantOrders',
+  'billing',
+  'staff',
+  'notifications',
+  'whatsapp',
+  'reports',
+  'settings',
+];
+
 interface AdminAppProps {
   user?: AuthUser;
 }
@@ -48,6 +70,7 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
     deleteBooking,
     toggleFoodAvailability,
     upsertFoodMenuItem,
+    upsertBill,
     markNotificationRead,
     markAllNotificationsRead,
     updateSettings,
@@ -55,12 +78,31 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
     resetAllDemoData,
   } = useHms();
 
-  const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
+  const {
+    activeSection,
+    handleNavigate,
+    showExitModal,
+    handleCancelExit,
+    handleConfirmExit,
+    searchParams,
+  } = useDashboardHistory<NavSection>({
+    defaultSection: 'dashboard',
+    validSections: VALID_ADMIN_SECTIONS,
+    basePath: '/admin',
+  });
+
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [modalInitialRoom, setModalInitialRoom] = useState<string | undefined>(undefined);
   const [modalInitialDate, setModalInitialDate] = useState<string | undefined>(undefined);
   const [searchSelectedBookingId, setSearchSelectedBookingId] = useState<string | null>(null);
   const [toast, setToast] = useState('');
+
+  const bookingIdFromUrl = searchParams.get('bookingId');
+  useEffect(() => {
+    if (bookingIdFromUrl) {
+      setSearchSelectedBookingId(bookingIdFromUrl);
+    }
+  }, [bookingIdFromUrl]);
 
   const today = getTodayISO();
   const {
@@ -193,8 +235,10 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
   const handleGlobalSearchSelect = (match: GlobalSearchMatch) => {
     if (match.type === 'booking') {
       setSearchSelectedBookingId(match.id);
+      handleNavigate('bookings', { bookingId: match.id });
+    } else {
+      handleNavigate(match.section);
     }
-    setActiveSection(match.section);
   };
 
   const handleCreateBooking = (input: NewBookingInput) => {
@@ -217,7 +261,7 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
         activeSection={activeSection}
         onNavigate={(sec) => {
           if (sec !== 'bookings') setSearchSelectedBookingId(null);
-          setActiveSection(sec);
+          handleNavigate(sec);
         }}
         onOpenNewBooking={() => openNewBookingModal()}
         onLogout={handleLogout}
@@ -250,11 +294,11 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
             payments={payments}
             auditLogs={auditLogs}
             settings={settings}
-            onNavigateTab={(tab) => setActiveSection(tab as NavSection)}
-            onViewAll={() => setActiveSection('bookingRequests')}
+            onNavigateTab={(tab) => handleNavigate(tab as NavSection)}
+            onViewAll={() => handleNavigate('bookingRequests')}
             onViewBookingDetails={(bookingId) => {
               setSearchSelectedBookingId(bookingId);
-              setActiveSection('bookings');
+              handleNavigate('bookings', { bookingId });
             }}
           />
         )}
@@ -265,7 +309,7 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
           <BookingRequestsPage
             bookings={bookings}
             settings={settings}
-            onBack={() => setActiveSection('dashboard')}
+            onBack={() => handleNavigate('dashboard')}
           />
         )}
 
@@ -282,8 +326,8 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
               updateBookingDetails(id, patch);
               setToast('Booking details updated cleanly.');
             }}
-            onOpenBillingForBooking={() => setActiveSection('billing')}
-            onNavigate={setActiveSection}
+            onOpenBillingForBooking={() => handleNavigate('billing')}
+            onNavigate={handleNavigate}
             onDeleteBooking={deleteBooking}
           />
         )}
@@ -333,9 +377,15 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
           <AdminBillingMonitoringPage
             bills={bills}
             bookings={bookings}
+            rooms={rooms}
+            foodMenu={foodMenu}
             foodOrders={foodOrders}
             payments={payments}
             settings={settings}
+            onUpsertBill={(bill) => {
+              upsertBill(bill);
+              setToast(`Saved ${bill.billStatus || 'Generated'} bill ${bill.invoiceNumber}.`);
+            }}
           />
         )}
 
@@ -344,7 +394,7 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
             rooms={rooms}
             bookings={bookings}
             bills={bills}
-            onOpenBillingForBooking={() => setActiveSection('billing')}
+            onOpenBillingForBooking={() => handleNavigate('billing')}
           />
         )}
 
@@ -455,6 +505,13 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
         onCreateBooking={handleCreateBooking}
         initialRoomNumber={modalInitialRoom}
         initialCheckInDate={modalInitialDate}
+      />
+
+      <ExitConfirmationModal
+        isOpen={showExitModal}
+        onCancel={handleCancelExit}
+        onConfirmExit={handleConfirmExit}
+        onLogout={handleLogout}
       />
     </>
   );

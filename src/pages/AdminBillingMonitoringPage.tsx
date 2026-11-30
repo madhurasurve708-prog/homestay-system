@@ -2,20 +2,27 @@ import React, { useMemo, useState } from 'react';
 import {
   BedDouble,
   Crown,
+  Edit3,
   Eye,
+  FileSpreadsheet,
+  Plus,
   ReceiptIndianRupee,
   Search,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
+import { CreateBillModal, type BillTypeOption } from '../components/CreateBillModal';
+import { InvoiceModal } from '../components/InvoiceModal';
 import { PaymentStatusBadge } from '../components/StatusBadge';
 import type {
   Bill,
   Booking,
+  FoodMenuItem,
   FoodOrder,
   PaymentRecord,
   PaymentStatus,
   PropertySettings,
+  Room,
 } from '../types/hms';
 import { calculateBillTotals } from '../utils/billingUtils';
 import { formatFullDate, formatINR } from '../utils/dateUtils';
@@ -23,10 +30,13 @@ import { formatFullDate, formatINR } from '../utils/dateUtils';
 interface AdminBillingMonitoringProps {
   bills: Bill[];
   bookings: Booking[];
+  rooms?: Room[];
+  foodMenu?: FoodMenuItem[];
   foodOrders: FoodOrder[];
   payments: PaymentRecord[];
   settings: PropertySettings;
   initialBookingId?: string | null;
+  onUpsertBill?: (bill: Bill) => void;
 }
 
 type ViewBillModalData =
@@ -37,19 +47,27 @@ type ViewBillModalData =
 export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> = ({
   bills,
   bookings,
+  rooms = [],
+  foodMenu = [],
   foodOrders,
   payments,
   settings,
+  onUpsertBill,
 }) => {
-  const [activeTab, setActiveTab] = useState<'room' | 'restaurant' | 'combined'>('room');
+  const [activeTab, setActiveTab] = useState<'all' | 'room' | 'restaurant' | 'combined'>('all');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | PaymentStatus>('All');
   const [viewModal, setViewModal] = useState<ViewBillModalData | null>(null);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [createInitialType, setCreateInitialType] = useState<BillTypeOption>('restaurant');
+  const [editingBill, setEditingBill] = useState<Bill | null>(null);
+  const [invoiceTarget, setInvoiceTarget] = useState<{ bill: Bill; booking?: Booking | null } | null>(
+    null
+  );
 
-  const roomBills = useMemo(() => {
+  const allBillRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return bills
-      .filter((b) => b.nights > 0 || b.billType === 'room' || Boolean(b.bookingId))
       .map((bill) => {
         const totals = calculateBillTotals(bill);
         const booking = bookings.find((bk) => bk.id === bill.bookingId) ?? null;
@@ -61,6 +79,45 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
         return (
           bill.guestName.toLowerCase().includes(q) ||
           bill.roomNumber.toLowerCase().includes(q) ||
+          bill.invoiceNumber.toLowerCase().includes(q)
+        );
+      });
+  }, [bills, bookings, search, statusFilter]);
+
+  const roomBills = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return bills
+      .filter((b) => b.billType === 'room' || (b.billType !== 'restaurant' && b.nights > 0))
+      .map((bill) => {
+        const totals = calculateBillTotals(bill);
+        const booking = bookings.find((bk) => bk.id === bill.bookingId) ?? null;
+        return { bill, totals, booking };
+      })
+      .filter(({ bill, totals }) => {
+        if (statusFilter !== 'All' && totals.derivedStatus !== statusFilter) return false;
+        if (!q) return true;
+        return (
+          bill.guestName.toLowerCase().includes(q) ||
+          bill.roomNumber.toLowerCase().includes(q) ||
+          bill.invoiceNumber.toLowerCase().includes(q)
+        );
+      });
+  }, [bills, bookings, search, statusFilter]);
+
+  const standaloneFoodBills = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return bills
+      .filter((b) => b.billType === 'restaurant')
+      .map((bill) => {
+        const totals = calculateBillTotals(bill);
+        const booking = bookings.find((bk) => bk.id === bill.bookingId) ?? null;
+        return { bill, totals, booking };
+      })
+      .filter(({ bill, totals }) => {
+        if (statusFilter !== 'All' && totals.derivedStatus !== statusFilter) return false;
+        if (!q) return true;
+        return (
+          bill.guestName.toLowerCase().includes(q) ||
           bill.invoiceNumber.toLowerCase().includes(q)
         );
       });
@@ -88,7 +145,7 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
   const combinedRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return bills
-      .filter((b) => Boolean(b.bookingId))
+      .filter((b) => b.billType === 'combined' || (!b.billType && Boolean(b.bookingId)))
       .map((bill) => {
         const totals = calculateBillTotals(bill);
         const booking = bookings.find((bk) => bk.id === bill.bookingId) ?? null;
@@ -105,28 +162,51 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
       });
   }, [bills, bookings, search, statusFilter]);
 
+  const openCreateWorkflow = (defaultType: BillTypeOption) => {
+    setEditingBill(null);
+    setCreateInitialType(defaultType);
+    setCreateModalOpen(true);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#d5ad67]/40 bg-[#102820] px-6 py-5 text-white">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#e2c283]">
-            Finance Monitoring · Read-Only Folio Ledger
+            Finance &amp; Billing · Room, Food &amp; Combined Folios
           </p>
-          <h2 className="mt-1 font-display text-3xl">Billing &amp; Payments Monitor</h2>
+          <h2 className="mt-1 font-display text-3xl">Billing &amp; Payments</h2>
         </div>
-        <span className="rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-[#efdbad]">
-          View-only monitoring · Counter payments managed by Checkout Staff
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          {onUpsertBill && (
+            <button
+              type="button"
+              onClick={() =>
+                openCreateWorkflow(
+                  activeTab === 'room'
+                    ? 'room'
+                    : activeTab === 'combined'
+                      ? 'combined'
+                      : 'restaurant'
+                )
+              }
+              className="inline-flex items-center gap-2 rounded-xl bg-[#b58b4c] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#a47b3f] cursor-pointer"
+            >
+              <Plus className="h-4 w-4" /> Create New Bill
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* 3 Tabs + Search/Status Filters */}
+      {/* Tabs + Search/Status Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6dfd2] bg-white p-4 shadow-xs">
         <div className="flex flex-wrap gap-2">
           {[
+            { id: 'all' as const, label: `All Bills (${allBillRows.length})`, icon: FileSpreadsheet },
             { id: 'room' as const, label: `Room Bills (${roomBills.length})`, icon: BedDouble },
             {
               id: 'restaurant' as const,
-              label: `Restaurant Bills (${restaurantRows.length})`,
+              label: `Food Bills (${standaloneFoodBills.length + restaurantRows.length})`,
               icon: UtensilsCrossed,
             },
             {
@@ -141,7 +221,7 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
                   activeTab === tab.id
                     ? 'bg-[#102820] text-[#e2c283]'
                     : 'border border-stone-200 bg-[#fbfaf7] text-stone-700 hover:bg-stone-100'
@@ -178,6 +258,97 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
           </select>
         </div>
       </div>
+
+      {/* TAB 0: ALL BILLS */}
+      {activeTab === 'all' && (
+        <div className="overflow-hidden rounded-2xl border border-[#e6dfd2] bg-white shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase text-stone-500">
+                  <th className="p-3">Invoice #</th>
+                  <th className="p-3">Type</th>
+                  <th className="p-3">Bill Status</th>
+                  <th className="p-3">Guest Name</th>
+                  <th className="p-3">Room / Ref</th>
+                  <th className="p-3 text-right">Room</th>
+                  <th className="p-3 text-right">Food</th>
+                  <th className="p-3 text-right">Grand Total</th>
+                  <th className="p-3">Payment</th>
+                  <th className="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {allBillRows.map(({ bill, totals, booking }) => (
+                  <tr key={bill.id} className="hover:bg-[#fbfaf7]">
+                    <td className="p-3 font-mono font-bold text-[#102820]">{bill.invoiceNumber}</td>
+                    <td className="p-3 capitalize font-semibold text-stone-700">
+                      {bill.billType === 'restaurant'
+                        ? 'Food Bill'
+                        : bill.billType === 'room'
+                          ? 'Room Bill'
+                          : 'Combined'}
+                    </td>
+                    <td className="p-3">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                          bill.billStatus === 'Draft'
+                            ? 'bg-amber-100 text-amber-900'
+                            : 'bg-emerald-100 text-emerald-900'
+                        }`}
+                      >
+                        {bill.billStatus || 'Generated'}
+                      </span>
+                    </td>
+                    <td className="p-3 font-bold text-[#102820]">{bill.guestName}</td>
+                    <td className="p-3 text-stone-600">
+                      {bill.roomNumber === 'RESTAURANT' ? 'Restaurant' : `#${bill.roomNumber}`}
+                    </td>
+                    <td className="p-3 text-right">{formatINR(totals.roomTotal)}</td>
+                    <td className="p-3 text-right">{formatINR(totals.foodTotal)}</td>
+                    <td className="p-3 text-right font-bold text-[#102820]">
+                      {formatINR(totals.grandTotal)}
+                    </td>
+                    <td className="p-3">
+                      <PaymentStatusBadge status={totals.derivedStatus} />
+                    </td>
+                    <td className="p-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        {onUpsertBill && bill.billStatus === 'Draft' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingBill(bill);
+                              setCreateModalOpen(true);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-700 hover:bg-stone-50 cursor-pointer"
+                          >
+                            <Edit3 className="h-3 w-3" /> Edit
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setInvoiceTarget({ bill, booking })}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#102820] px-2.5 py-1.5 text-[11px] font-bold text-[#e2c283] cursor-pointer"
+                        >
+                          <Eye className="h-3.5 w-3.5" /> View / Print
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {allBillRows.length === 0 && (
+                  <tr>
+                    <td colSpan={10} className="p-8 text-center text-xs text-stone-500">
+                      No bills created yet. Click &ldquo;Create New Bill&rdquo; to generate a Room, Food, or Combined bill.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* TAB 1: ROOM BILLS */}
       {activeTab === 'room' && (
@@ -235,25 +406,98 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
         </div>
       )}
 
-      {/* TAB 2: RESTAURANT BILLS */}
+      {/* TAB 2: RESTAURANT / FOOD BILLS */}
       {activeTab === 'restaurant' && (
-        <div className="overflow-hidden rounded-2xl border border-[#e6dfd2] bg-white shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase text-stone-500">
-                  <th className="p-3">Guest Name</th>
-                  <th className="p-3">Order ID</th>
-                  <th className="p-3">Food Items</th>
-                  <th className="p-3 text-center">Quantities</th>
-                  <th className="p-3 text-right">Total Food Amount</th>
-                  <th className="p-3 text-right">Amount Paid</th>
-                  <th className="p-3 text-right">Pending Amount</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3 text-right">View Bill</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
+        <div className="space-y-4">
+          {standaloneFoodBills.length > 0 && (
+            <div className="overflow-hidden rounded-2xl border border-[#e6dfd2] bg-white shadow-xs">
+              <div className="border-b border-stone-100 bg-[#faf7f0] px-4 py-3 text-xs font-bold text-[#102820]">
+                Generated &amp; Draft Food Bills ({standaloneFoodBills.length})
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase text-stone-500">
+                      <th className="p-3">Invoice #</th>
+                      <th className="p-3">Guest Name</th>
+                      <th className="p-3">Room / Ref</th>
+                      <th className="p-3">Items</th>
+                      <th className="p-3 text-right">Total</th>
+                      <th className="p-3">Bill Status</th>
+                      <th className="p-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {standaloneFoodBills.map(({ bill, totals, booking }) => (
+                      <tr key={bill.id} className="hover:bg-[#fbfaf7]">
+                        <td className="p-3 font-mono font-bold text-[#102820]">{bill.invoiceNumber}</td>
+                        <td className="p-3 font-bold text-[#102820]">{bill.guestName}</td>
+                        <td className="p-3 text-stone-600">
+                          {bill.roomNumber === 'RESTAURANT' ? 'Walk-in / Counter' : `#${bill.roomNumber}`}
+                        </td>
+                        <td className="p-3 text-stone-700">
+                          {bill.items.map((i) => `${i.description} ×${i.quantity}`).join(', ')}
+                        </td>
+                        <td className="p-3 text-right font-bold">{formatINR(totals.grandTotal)}</td>
+                        <td className="p-3">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                              bill.billStatus === 'Draft'
+                                ? 'bg-amber-100 text-amber-900'
+                                : 'bg-emerald-100 text-emerald-900'
+                            }`}
+                          >
+                            {bill.billStatus || 'Generated'}
+                          </span>
+                        </td>
+                        <td className="p-3 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            {onUpsertBill && bill.billStatus === 'Draft' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingBill(bill);
+                                  setCreateModalOpen(true);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-stone-700 cursor-pointer"
+                              >
+                                <Edit3 className="h-3 w-3" /> Edit
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setInvoiceTarget({ bill, booking })}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#102820] px-2.5 py-1.5 text-[11px] font-bold text-[#e2c283] cursor-pointer"
+                            >
+                              <Eye className="h-3.5 w-3.5" /> View / Print
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          <div className="overflow-hidden rounded-2xl border border-[#e6dfd2] bg-white shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase text-stone-500">
+                    <th className="p-3">Guest Name</th>
+                    <th className="p-3">Order ID</th>
+                    <th className="p-3">Food Items</th>
+                    <th className="p-3 text-center">Quantities</th>
+                    <th className="p-3 text-right">Total Food Amount</th>
+                    <th className="p-3 text-right">Amount Paid</th>
+                    <th className="p-3 text-right">Pending Amount</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3 text-right">View Bill</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
                 {restaurantRows.map(({ order, paidAmt, pendingAmt }) => {
                   const qtySum = order.items.reduce((s, i) => s + i.quantity, 0);
                   return (
@@ -303,8 +547,9 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
@@ -565,6 +810,38 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
           </div>
         </div>
       )}
+
+      {onUpsertBill && (
+        <CreateBillModal
+          isOpen={createModalOpen}
+          onClose={() => {
+            setCreateModalOpen(false);
+            setEditingBill(null);
+          }}
+          bookings={bookings}
+          rooms={rooms}
+          foodMenu={foodMenu}
+          foodOrders={foodOrders}
+          settings={settings}
+          initialBillType={createInitialType}
+          editingBill={editingBill}
+          onSaveBill={(bill, openInvoice) => {
+            onUpsertBill(bill);
+            if (openInvoice) {
+              const bk = bookings.find((b) => b.id === bill.bookingId) ?? null;
+              setInvoiceTarget({ bill, booking: bk });
+            }
+          }}
+        />
+      )}
+
+      <InvoiceModal
+        bill={invoiceTarget?.bill ?? null}
+        booking={invoiceTarget?.booking ?? null}
+        payments={payments}
+        settings={settings}
+        onClose={() => setInvoiceTarget(null)}
+      />
     </div>
   );
 };

@@ -205,12 +205,15 @@ export interface Bill {
   id: string;
   invoiceNumber: string;
   billType?: 'room' | 'restaurant' | 'combined';
+  billStatus?: 'Draft' | 'Generated';
   bookingId: string;
   orderId?: string;
   roomNumber: string;
   guestName: string;
   guestPhone: string;
   billDate: string; // YYYY-MM-DD
+  checkInDate?: string;
+  checkOutDate?: string;
   nights: number;
   roomRatePerNight: number;
   items: BillLineItem[];

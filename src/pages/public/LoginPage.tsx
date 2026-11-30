@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -19,7 +19,7 @@ import { DEMO_CREDENTIALS, getRoleDashboardPath } from '../../data/demoCredentia
 import { PHOTO_ASSETS } from '../../data/photoAssets';
 
 export const LoginPage: React.FC = () => {
-  const { login, user, logout } = useAuth();
+  const { login, user } = useAuth();
   const navigate = useNavigate();
 
   const [identifier, setIdentifier] = useState('');
@@ -28,6 +28,21 @@ export const LoginPage: React.FC = () => {
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // If already authenticated, redirect directly to role dashboard to prevent accidental login screen exposure
+  useEffect(() => {
+    if (user) {
+      navigate(getRoleDashboardPath(user.role), { replace: true });
+    }
+  }, [user, navigate]);
+
+  if (user) {
+    return (
+      <div className="grid min-h-[50vh] place-items-center bg-[#f7f4ed] px-6 text-sm text-[#315447]">
+        Redirecting to dashboard…
+      </div>
+    );
+  }
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -120,30 +135,6 @@ export const LoginPage: React.FC = () => {
           <p className="mt-2 text-sm leading-6 text-stone-600">
             You will be redirected automatically to your role’s dedicated dashboard.
           </p>
-
-          {user && (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-950">
-              <span>
-                Currently signed in as <strong>{user.username}</strong> ({user.role}).
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => navigate(getRoleDashboardPath(user.role))}
-                  className="rounded-lg bg-[#183a31] px-3 py-1.5 font-bold text-white"
-                >
-                  Open Dashboard
-                </button>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 font-bold text-emerald-900"
-                >
-                  Logout
-                </button>
-              </div>
-            </div>
-          )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <label className="block text-xs font-bold uppercase tracking-wider text-[#42564d]">

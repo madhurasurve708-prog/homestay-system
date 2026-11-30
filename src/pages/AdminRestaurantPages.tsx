@@ -8,33 +8,11 @@ import {
   ToggleRight,
   UtensilsCrossed,
 } from 'lucide-react';
+import { FOOD_DISH_IMAGES } from '../data/foodImages';
 import type { FoodCategory, FoodMenuItem, FoodOrder, FoodOrderStatus } from '../types/hms';
 import { formatINR } from '../utils/dateUtils';
 
-const DISH_PHOTOS: Record<string, string> = {
-  'f-bf-1': 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=640&q=75',
-  'f-bf-2': 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=640&q=75',
-  'f-bf-3': 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=640&q=75',
-  'f-bf-4': 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=640&q=75',
-  'f-bf-5': 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=640&q=75',
-  'f-bf-6': 'https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=640&q=75',
-  'f-bf-7': 'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=640&q=75',
-  'f-bf-8': 'https://images.unsplash.com/photo-1604152135912-04a022e23696?auto=format&fit=crop&w=640&q=75',
-  'f-veg-1': 'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=640&q=75',
-  'f-veg-2': 'https://images.unsplash.com/photo-1596797038530-2c107229654b?auto=format&fit=crop&w=640&q=75',
-  'f-nveg-1': 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=640&q=75',
-  'f-nveg-2': 'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=640&q=75',
-  'f-fth-1': 'https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?auto=format&fit=crop&w=640&q=75',
-  'f-fth-2': 'https://images.unsplash.com/photo-1631292784640-2b24be784d5d?auto=format&fit=crop&w=640&q=75',
-  'f-fth-3': 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=640&q=75',
-  'f-fth-4': 'https://images.unsplash.com/photo-1574484284002-952d92456975?auto=format&fit=crop&w=640&q=75',
-  'f-fth-5': 'https://images.unsplash.com/photo-1567337710282-00832b415979?auto=format&fit=crop&w=640&q=75',
-  'f-ffr-1': 'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=640&q=75',
-  'f-ffr-2': 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=640&q=75',
-  'f-ffr-3': 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=640&q=75',
-  'f-ffr-4': 'https://images.unsplash.com/photo-1600891964599-f61ba0e24092?auto=format&fit=crop&w=640&q=75',
-  'f-ffr-5': 'https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=640&q=75',
-};
+const DISH_PHOTOS = FOOD_DISH_IMAGES;
 
 const CATEGORIES: FoodCategory[] = [
   'Breakfast',
@@ -216,7 +194,7 @@ export const AdminMenuManagementPage: React.FC<AdminMenuManagementProps> = ({
               <div className="relative h-36 bg-[#ece7dc]">
                 {DISH_PHOTOS[item.id] ? (
                   <img
-                    src={DISH_PHOTOS[item.id]}
+                    src={DISH_PHOTOS[item.id] ?? undefined}
                     alt={item.name}
                     loading="lazy"
                     className="h-full w-full object-cover"

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crown, X } from 'lucide-react';
+import { Crown, Printer, X } from 'lucide-react';
 import type { Bill, Booking, PaymentRecord, PropertySettings } from '../types/hms';
 import { calculateBillTotals } from '../utils/billingUtils';
 import { formatFullDate, formatINR } from '../utils/dateUtils';
@@ -35,19 +35,28 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
       aria-label={`Invoice ${bill.invoiceNumber}`}
     >
       <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#d5c39c] bg-white shadow-2xl">
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-200 bg-[#102820] px-6 py-4 text-white">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-200 bg-[#102820] px-6 py-4 text-white print:hidden">
           <div>
             <h3 className="font-display text-lg font-bold">Guest Folio Invoice View</h3>
             <p className="text-xs text-[#e2c283]">{bill.invoiceNumber}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl p-2 text-white/80 transition hover:bg-white/10"
-            aria-label="Close invoice"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2c283]/40 bg-[#183a31] px-3.5 py-2 text-xs font-bold text-[#e2c283] transition hover:bg-[#235245] cursor-pointer"
+            >
+              <Printer className="h-4 w-4" /> Print / Download
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl p-2 text-white/80 transition hover:bg-white/10 cursor-pointer"
+              aria-label="Close invoice"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         <div className="space-y-6 p-7 sm:p-9">
@@ -77,7 +86,20 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
             <div className="text-left sm:text-right">
               <span className="inline-block rounded-lg bg-[#102820] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#e2c283]">
-                {bill.billType === 'restaurant' ? 'Restaurant Bill' : 'Folio Invoice'}
+                {bill.billType === 'restaurant'
+                  ? 'Food Bill'
+                  : bill.billType === 'room'
+                    ? 'Room Bill'
+                    : 'Combined Bill'}
+              </span>
+              <span
+                className={`ml-2 inline-block rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
+                  bill.billStatus === 'Draft'
+                    ? 'bg-amber-100 text-amber-900'
+                    : 'bg-emerald-100 text-emerald-900'
+                }`}
+              >
+                {bill.billStatus || 'Generated'}
               </span>
               <p className="mt-2 font-mono text-xl font-black text-[#102820]">
                 {bill.invoiceNumber}
@@ -111,9 +133,10 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                   ? 'Restaurant Order'
                   : `Room #${bill.roomNumber}${booking?.roomCategory ? ` · ${booking.roomCategory}` : ''}`}
               </p>
-              {booking ? (
+              {booking || (bill.checkInDate && bill.checkOutDate) ? (
                 <p>
-                  {formatFullDate(booking.checkInDate)} → {formatFullDate(booking.checkOutDate)} (
+                  {formatFullDate(booking?.checkInDate || bill.checkInDate || '')} →{' '}
+                  {formatFullDate(booking?.checkOutDate || bill.checkOutDate || '')} (
                   {bill.nights} {bill.nights === 1 ? 'Night' : 'Nights'})
                 </p>
               ) : (

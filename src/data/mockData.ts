@@ -16,7 +16,6 @@ import type {
   WhatsAppMessageRecord,
   WhatsAppTemplate,
 } from '../types/hms';
-import { addDaysISO, getTodayISO } from '../utils/dateUtils';
 
 export const DEFAULT_SETTINGS: PropertySettings = {
   propertyName: 'Sun Shine Home Stay',
@@ -139,7 +138,7 @@ export function createActualRooms(): Room[] {
       maxCapacity: 5,
       extraGuestAllowed: true,
       extraGuestRate: 500,
-      status: 'Occupied',
+      status: 'Available',
       sampleRatePerNight: 3500,
       photoId: 'standard-cottage',
       photoIds: ['standard-cottage', 'exterior-main'],
@@ -158,7 +157,7 @@ export function createActualRooms(): Room[] {
       capacity: 4,
       maxCapacity: 4,
       extraGuestAllowed: false,
-      status: 'Booked',
+      status: 'Available',
       sampleRatePerNight: 4000,
       photoId: 'standard-cottage',
       photoIds: ['standard-cottage', 'standard-room-wood'],
@@ -234,7 +233,7 @@ export function createActualRooms(): Room[] {
       capacity: 3,
       maxCapacity: 3,
       extraGuestAllowed: false,
-      status: 'Occupied',
+      status: 'Available',
       sampleRatePerNight: 4500,
       photoId: 'deluxe-ac-suite',
       photoIds: ['deluxe-ac-suite', 'deluxe-tv-cove'],
@@ -253,7 +252,7 @@ export function createActualRooms(): Room[] {
       capacity: 3,
       maxCapacity: 3,
       extraGuestAllowed: false,
-      status: 'Booked',
+      status: 'Available',
       sampleRatePerNight: 4500,
       photoId: 'deluxe-ac-suite',
       photoIds: ['deluxe-ac-suite', 'deluxe-tv-cove'],
@@ -272,7 +271,7 @@ export function createActualRooms(): Room[] {
       capacity: 3,
       maxCapacity: 3,
       extraGuestAllowed: false,
-      status: 'Booked',
+      status: 'Available',
       sampleRatePerNight: 4500,
       photoId: 'deluxe-tv-cove',
       photoIds: ['deluxe-tv-cove', 'deluxe-ac-suite'],
@@ -301,442 +300,19 @@ export function createActualRooms(): Room[] {
 }
 
 export function createInitialBookings(): Booking[] {
-  const today = getTodayISO();
-  const yesterday = addDaysISO(today, -1);
-  const tomorrow = addDaysISO(today, 1);
-  const plus2 = addDaysISO(today, 2);
-  const plus3 = addDaysISO(today, 3);
-  const plus4 = addDaysISO(today, 4);
-  const minus3 = addDaysISO(today, -3);
-
-  return [
-    {
-      id: 'bkg-demo-1',
-      bookingCode: 'SHS-2601',
-      roomNumber: 'S1',
-      roomCategory: 'Standard Room',
-      guest: {
-        fullName: 'Rajesh Kulkarni',
-        phone: '9820145210',
-        city: 'Pune',
-        idType: 'Aadhaar',
-        idLastFour: '4821',
-        vehicleNumber: 'MH-12-AB-4410',
-        specialRequests: 'Vegetarian & Surmai Thali dinner requested.',
-        whatsappOptIn: true,
-      },
-      checkInDate: yesterday,
-      checkOutDate: tomorrow,
-      guestsCount: 4,
-      extraGuestsCount: 0,
-      source: 'Walk-in',
-      status: 'Checked-in',
-      nightlyRateSnapshot: 3500,
-      totalAmount: 7840,
-      advancePaid: 3000,
-      paymentMethod: 'UPI',
-      paymentStatus: 'Partially Paid',
-      otaSyncStatus: 'local_only',
-      otaSyncMessage: 'Walk-in guest registered at Malvan front desk.',
-      createdAt: yesterday,
-      checkedInAt: yesterday,
-    },
-    {
-      id: 'bkg-demo-2',
-      bookingCode: 'SHS-2602',
-      externalReference: 'MMT-948210',
-      roomNumber: 'S2',
-      roomCategory: 'Standard Room',
-      guest: {
-        fullName: 'Sneha Deshmukh',
-        phone: '9823055411',
-        city: 'Mumbai',
-        specialRequests: 'Family check-in around 12:30 PM.',
-        whatsappOptIn: true,
-      },
-      checkInDate: today,
-      checkOutDate: plus2,
-      guestsCount: 3,
-      source: 'MakeMyTrip',
-      status: 'Pending',
-      nightlyRateSnapshot: 4000,
-      totalAmount: 8960,
-      advancePaid: 2500,
-      paymentMethod: 'Online Gateway',
-      paymentStatus: 'Partially Paid',
-      otaSyncStatus: 'not_configured',
-      otaSyncMessage: 'Demo preview: MakeMyTrip partner API credentials required for live extranet sync.',
-      createdAt: yesterday,
-    },
-    {
-      id: 'bkg-demo-3',
-      bookingCode: 'SHS-2603',
-      externalReference: 'GOI-771204',
-      roomNumber: 'B1',
-      roomCategory: 'Deluxe Room',
-      guest: {
-        fullName: 'Vikram Gokhale',
-        phone: '9765011223',
-        city: 'Kolhapur',
-        idType: 'Driving License',
-        idLastFour: '9032',
-        whatsappOptIn: true,
-      },
-      checkInDate: yesterday,
-      checkOutDate: today,
-      guestsCount: 2,
-      source: 'Goibibo',
-      status: 'Checked-in',
-      nightlyRateSnapshot: 4500,
-      totalAmount: 5040,
-      advancePaid: 2000,
-      paymentMethod: 'UPI',
-      paymentStatus: 'Partially Paid',
-      otaSyncStatus: 'not_configured',
-      otaSyncMessage: 'Demo preview: Goibibo API credentials not configured.',
-      createdAt: yesterday,
-      checkedInAt: yesterday,
-    },
-    {
-      id: 'bkg-demo-4',
-      bookingCode: 'SHS-2604',
-      externalReference: 'BDC-550192',
-      roomNumber: 'B2',
-      roomCategory: 'Deluxe Room',
-      guest: {
-        fullName: 'Ananya Sharma',
-        phone: '9845088776',
-        city: 'Bengaluru',
-        specialRequests: 'Upper balcony room preferred.',
-        whatsappOptIn: true,
-      },
-      checkInDate: today,
-      checkOutDate: plus3,
-      guestsCount: 2,
-      source: 'Booking.com',
-      status: 'Pending',
-      nightlyRateSnapshot: 4500,
-      totalAmount: 15120,
-      advancePaid: 0,
-      paymentMethod: 'Pay at Property',
-      paymentStatus: 'Pending',
-      otaSyncStatus: 'not_configured',
-      otaSyncMessage: 'Demo preview: Booking.com Connectivity credentials required for live sync.',
-      createdAt: yesterday,
-    },
-    {
-      id: 'bkg-demo-5',
-      bookingCode: 'SHS-2605',
-      externalReference: 'AGO-331048',
-      roomNumber: 'B3',
-      roomCategory: 'Deluxe Room',
-      guest: {
-        fullName: 'Prashant Sawant',
-        phone: '9890123456',
-        city: 'Satara',
-        whatsappOptIn: false,
-      },
-      checkInDate: plus2,
-      checkOutDate: plus4,
-      guestsCount: 3,
-      source: 'Agoda',
-      status: 'Pending',
-      nightlyRateSnapshot: 4500,
-      totalAmount: 10080,
-      advancePaid: 3000,
-      paymentMethod: 'Online Gateway',
-      paymentStatus: 'Partially Paid',
-      otaSyncStatus: 'not_configured',
-      otaSyncMessage: 'Demo preview: Agoda YCS credentials required for live sync.',
-      createdAt: today,
-    },
-    {
-      id: 'bkg-demo-6',
-      bookingCode: 'SHS-2606',
-      roomNumber: 'S3',
-      roomCategory: 'Standard Room',
-      guest: {
-        fullName: 'Meera Joshi',
-        phone: '9822098765',
-        city: 'Pune',
-        whatsappOptIn: true,
-      },
-      checkInDate: minus3,
-      checkOutDate: yesterday,
-      guestsCount: 2,
-      source: 'Direct',
-      status: 'Checked-out',
-      nightlyRateSnapshot: 3000,
-      totalAmount: 6720,
-      advancePaid: 6720,
-      paymentMethod: 'UPI',
-      paymentStatus: 'Paid',
-      otaSyncStatus: 'local_only',
-      otaSyncMessage: 'Direct website booking settled at checkout.',
-      createdAt: minus3,
-      checkedInAt: minus3,
-      checkedOutAt: yesterday,
-    },
-  ];
+  return [];
 }
 
 export function createInitialBills(): Bill[] {
-  const today = getTodayISO();
-  const yesterday = addDaysISO(today, -1);
-
-  return [
-    {
-      id: 'bill-demo-1',
-      invoiceNumber: 'INV-1041',
-      billType: 'combined',
-      bookingId: 'bkg-demo-1',
-      roomNumber: 'S1',
-      guestName: 'Rajesh Kulkarni',
-      guestPhone: '9820145210',
-      billDate: today,
-      nights: 2,
-      roomRatePerNight: 3500,
-      items: [
-        { id: 'li-d1', description: 'Surmai (King Fish) Thali', type: 'food', quantity: 2, unitPrice: 400 },
-        { id: 'li-d2', description: 'Tea', type: 'food', quantity: 4, unitPrice: 20 },
-      ],
-      discountAmount: 0,
-      taxPercent: 12,
-      advancePaid: 3000,
-      amountPaid: 3000,
-      paymentStatus: 'Partially Paid',
-      paymentMethod: 'UPI',
-      notes: 'Reservation SHS-2601 (Walk-in)',
-    },
-    {
-      id: 'bill-demo-2',
-      invoiceNumber: 'INV-1042',
-      billType: 'room',
-      bookingId: 'bkg-demo-2',
-      roomNumber: 'S2',
-      guestName: 'Sneha Deshmukh',
-      guestPhone: '9823055411',
-      billDate: today,
-      nights: 2,
-      roomRatePerNight: 4000,
-      items: [],
-      discountAmount: 0,
-      taxPercent: 12,
-      advancePaid: 2500,
-      amountPaid: 2500,
-      paymentStatus: 'Partially Paid',
-      paymentMethod: 'Online Gateway',
-      notes: 'Reservation SHS-2602 (MakeMyTrip)',
-    },
-    {
-      id: 'bill-demo-3',
-      invoiceNumber: 'INV-1043',
-      billType: 'room',
-      bookingId: 'bkg-demo-3',
-      roomNumber: 'B1',
-      guestName: 'Vikram Gokhale',
-      guestPhone: '9765011223',
-      billDate: today,
-      nights: 1,
-      roomRatePerNight: 4500,
-      items: [],
-      discountAmount: 0,
-      taxPercent: 12,
-      advancePaid: 2000,
-      amountPaid: 2000,
-      paymentStatus: 'Partially Paid',
-      paymentMethod: 'UPI',
-      notes: 'Reservation SHS-2603 (Goibibo)',
-    },
-    {
-      id: 'bill-demo-6',
-      invoiceNumber: 'INV-1038',
-      billType: 'combined',
-      bookingId: 'bkg-demo-6',
-      roomNumber: 'S3',
-      guestName: 'Meera Joshi',
-      guestPhone: '9822098765',
-      billDate: yesterday,
-      nights: 2,
-      roomRatePerNight: 3000,
-      items: [
-        { id: 'li-d6', description: 'Ghavna Chutney', type: 'food', quantity: 2, unitPrice: 50 },
-      ],
-      discountAmount: 0,
-      taxPercent: 12,
-      advancePaid: 2000,
-      amountPaid: 6832,
-      paymentStatus: 'Paid',
-      paymentMethod: 'UPI',
-      notes: 'Reservation SHS-2606 (Direct)',
-    },
-  ];
+  return [];
 }
 
 export function createInitialPayments(): PaymentRecord[] {
-  const today = new Date().toISOString();
-  const yesterday = new Date(Date.now() - 86400000).toISOString();
-  return [
-    {
-      id: 'pay-demo-1',
-      paymentCode: 'PAY-9001',
-      billId: 'bill-demo-1',
-      bookingId: 'bkg-demo-1',
-      amount: 3000,
-      method: 'UPI',
-      status: 'Partially Paid',
-      transactionRef: 'UPI-4482910023',
-      verified: true,
-      collectedBy: 'checkout01',
-      notes: 'Advance payment for SHS-2601',
-      createdAt: yesterday,
-    },
-    {
-      id: 'pay-demo-2',
-      paymentCode: 'PAY-9002',
-      billId: 'bill-demo-2',
-      bookingId: 'bkg-demo-2',
-      amount: 2500,
-      method: 'Online Gateway',
-      status: 'Partially Paid',
-      transactionRef: 'MMT-ADV-9482',
-      verified: true,
-      collectedBy: 'MakeMyTrip',
-      notes: 'OTA prepaid deposit',
-      createdAt: today,
-    },
-    {
-      id: 'pay-demo-3',
-      paymentCode: 'PAY-9003',
-      billId: 'bill-demo-3',
-      bookingId: 'bkg-demo-3',
-      amount: 2000,
-      method: 'UPI',
-      status: 'Partially Paid',
-      transactionRef: 'UPI-8831029941',
-      verified: true,
-      collectedBy: 'checkout01',
-      notes: 'Check-in advance for B1',
-      createdAt: yesterday,
-    },
-    {
-      id: 'pay-demo-4',
-      paymentCode: 'PAY-9004',
-      billId: 'bill-demo-6',
-      bookingId: 'bkg-demo-6',
-      amount: 6832,
-      method: 'UPI',
-      status: 'Paid',
-      transactionRef: 'UPI-7712904411',
-      verified: true,
-      collectedBy: 'checkout01',
-      notes: 'Full settlement on checkout',
-      createdAt: yesterday,
-    },
-  ];
+  return [];
 }
 
 export function createInitialFoodOrders(): FoodOrder[] {
-  const now = new Date().toISOString();
-  const earlier = new Date(Date.now() - 45 * 60 * 1000).toISOString();
-  return [
-    {
-      id: 'ord-demo-1',
-      orderCode: 'ORD-4101',
-      customerName: 'Rajesh Kulkarni',
-      phone: '9820145210',
-      meal: 'Lunch',
-      orderType: 'Room Service',
-      roomNumber: 'S1',
-      bookingId: 'bkg-demo-1',
-      items: [
-        { menuItemId: 'f-fth-3', name: 'Pomfret Thali', quantity: 1, unitPrice: 450 },
-        { menuItemId: 'f-ffr-1', name: 'Surmai Fry', quantity: 1, unitPrice: 300 },
-      ],
-      subtotal: 750,
-      taxAmount: 38,
-      totalAmount: 788,
-      specialInstructions: 'Less spicy curry please',
-      status: 'Pending',
-      paymentMethod: 'Pay at Property',
-      paymentStatus: 'Pending',
-      addedToRoomBill: false,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: 'ord-demo-2',
-      orderCode: 'ORD-4102',
-      customerName: 'Ananya Sharma',
-      phone: '9845088776',
-      meal: 'Lunch',
-      orderType: 'Dine-in',
-      tableNumber: 'Courtyard Table 2',
-      items: [
-        { menuItemId: 'f-nveg-1', name: 'Chicken Thali', quantity: 1, unitPrice: 240 },
-        { menuItemId: 'f-veg-1', name: 'Veg Thali', quantity: 1, unitPrice: 150 },
-      ],
-      subtotal: 390,
-      taxAmount: 20,
-      totalAmount: 410,
-      specialInstructions: 'Extra solkadhi if available',
-      status: 'Preparing',
-      paymentMethod: 'UPI',
-      paymentStatus: 'Pending',
-      addedToRoomBill: false,
-      assignedKitchenStaff: 'kitchen01',
-      createdAt: earlier,
-      updatedAt: now,
-    },
-    {
-      id: 'ord-demo-3',
-      orderCode: 'ORD-4103',
-      customerName: 'Sameer Prabhu',
-      phone: '9823077112',
-      meal: 'Breakfast',
-      orderType: 'Takeaway',
-      pickupName: 'Sameer',
-      items: [
-        { menuItemId: 'f-bf-8', name: 'Misal Pav', quantity: 2, unitPrice: 50 },
-        { menuItemId: 'f-bf-7', name: 'Ghavna Chutney', quantity: 2, unitPrice: 50 },
-      ],
-      subtotal: 200,
-      taxAmount: 10,
-      totalAmount: 210,
-      status: 'Ready',
-      paymentMethod: 'Cash',
-      paymentStatus: 'Pending',
-      gpsLocation: { latitude: 16.0628, longitude: 73.4619, confirmedAt: earlier },
-      addedToRoomBill: false,
-      assignedKitchenStaff: 'kitchen01',
-      createdAt: earlier,
-      updatedAt: now,
-    },
-    {
-      id: 'ord-demo-4',
-      orderCode: 'ORD-4104',
-      customerName: 'Vikram Gokhale',
-      phone: '9765011223',
-      meal: 'Breakfast',
-      orderType: 'Room Service',
-      roomNumber: 'B1',
-      bookingId: 'bkg-demo-3',
-      items: [
-        { menuItemId: 'f-bf-3', name: 'Pohe', quantity: 2, unitPrice: 40 },
-        { menuItemId: 'f-bf-2', name: 'Coffee', quantity: 2, unitPrice: 25 },
-      ],
-      subtotal: 130,
-      taxAmount: 7,
-      totalAmount: 137,
-      status: 'Completed',
-      paymentMethod: 'Pay at Property',
-      paymentStatus: 'Pending',
-      addedToRoomBill: false,
-      assignedKitchenStaff: 'kitchen01',
-      createdAt: earlier,
-      updatedAt: earlier,
-    },
-  ];
+  return [];
 }
 
 export function createInitialOtaIntegrations(): OtaIntegration[] {
@@ -789,126 +365,23 @@ export function createInitialOtaIntegrations(): OtaIntegration[] {
 }
 
 export function createInitialNotifications(): NotificationItem[] {
-  const now = new Date().toISOString();
-  return [
-    {
-      id: 'ntf-1',
-      targetRole: 'kitchen',
-      type: 'new_food_order',
-      title: 'New Room Service Order: ORD-4101',
-      message: 'Room S1 (Rajesh Kulkarni) ordered Pomfret Thali ×1, Surmai Fry ×1.',
-      relatedId: 'ord-demo-1',
-      severity: 'info',
-      isRead: false,
-      createdAt: now,
-    },
-    {
-      id: 'ntf-2',
-      targetRole: 'checkout',
-      type: 'checkout_due',
-      title: 'Departure Today: Room B1',
-      message: 'Vikram Gokhale (SHS-2603) is scheduled to check out today. Remaining bill balance + ORD-4104 ready to settle.',
-      relatedId: 'bkg-demo-3',
-      severity: 'warning',
-      isRead: false,
-      createdAt: now,
-    },
-    {
-      id: 'ntf-3',
-      targetRole: 'admin',
-      type: 'ota_booking',
-      title: 'MakeMyTrip Arrival Today: SHS-2602',
-      message: 'Sneha Deshmukh (MMT-948210) arrives today in Standard Cottage S2.',
-      relatedId: 'bkg-demo-2',
-      severity: 'success',
-      isRead: false,
-      createdAt: now,
-    },
-  ];
+  return [];
 }
 
 export function createInitialWhatsAppMessages(): WhatsAppMessageRecord[] {
-  return [
-    {
-      id: 'wa-demo-1',
-      recipientPhone: '919823055411',
-      recipientName: 'Sneha Deshmukh',
-      templateName: 'booking_confirmation',
-      messageBody: 'Namaste Sneha Deshmukh, your reservation (SHS-2602) at Sun Shine Home Stay, Malvan for Room S2 is confirmed.',
-      category: 'booking',
-      sentByRole: 'admin',
-      sentByUsername: 'admin',
-      deliveryStatus: 'click_to_chat_fallback',
-      providerResponse: 'Demo UI: Official WhatsApp Business API not connected; click-to-chat wa.me link generated.',
-      clickToChatUrl: 'https://wa.me/919823055411',
-      consentVerified: true,
-      createdAt: new Date().toISOString(),
-    },
-  ];
+  return [];
 }
 
 export function createInitialAuditLogs(): AuditLogItem[] {
-  return [
-    {
-      id: 'aud-1',
-      actorUsername: 'checkout01',
-      actorRole: 'checkout',
-      action: 'CHECK_IN_COMPLETED',
-      entityType: 'booking',
-      entityId: 'bkg-demo-1',
-      details: 'Checked in Rajesh Kulkarni into Room S1.',
-      createdAt: new Date(Date.now() - 3600000).toISOString(),
-    },
-    {
-      id: 'aud-2',
-      actorUsername: 'kitchen01',
-      actorRole: 'kitchen',
-      action: 'ORDER_STATUS_UPDATED',
-      entityType: 'food_order',
-      entityId: 'ord-demo-3',
-      details: 'Marked Takeaway Order ORD-4103 Ready.',
-      createdAt: new Date(Date.now() - 1800000).toISOString(),
-    },
-  ];
+  return [];
 }
 
 export function createInitialEnquiries(): ContactEnquiry[] {
-  return [
-    {
-      id: 'enq-demo-1',
-      name: 'Nikhil Patwardhan',
-      phone: '9822044551',
-      email: 'nikhil.p@example.com',
-      message: 'Looking for 2 Deluxe AC rooms for next weekend with family.',
-      status: 'New',
-      createdAt: new Date().toISOString(),
-    },
-  ];
+  return [];
 }
 
 export function createInitialCheckoutHistory(): CheckoutRecord[] {
-  const yesterday = addDaysISO(getTodayISO(), -1);
-  return [
-    {
-      id: 'chk-demo-1',
-      bookingId: 'bkg-demo-6',
-      bookingCode: 'SHS-2606',
-      guestName: 'Meera Joshi',
-      guestPhone: '9822098765',
-      roomNumber: 'S3',
-      roomCategory: 'Standard Room',
-      checkoutDate: yesterday,
-      invoiceNumber: 'INV-1038',
-      billId: 'bill-demo-6',
-      totalBill: 6832,
-      amountPaid: 6832,
-      outstandingBalance: 0,
-      paymentStatus: 'Paid',
-      roomNextStatus: 'Available',
-      completedBy: 'checkout01',
-      completedAt: new Date(Date.now() - 86400000).toISOString(),
-    },
-  ];
+  return [];
 }
 
 export function createInitialHmsState(): HmsState {

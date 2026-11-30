@@ -20,9 +20,11 @@ import {
   X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { ExitConfirmationModal } from '../components/ExitConfirmationModal';
 import { NotificationBell } from '../components/NotificationBell';
 import { useAuth } from '../context/AuthContext';
 import { useHms } from '../context/HmsContext';
+import { useDashboardHistory } from '../hooks/useDashboardHistory';
 import type { AuthUser } from '../services/authService';
 import type { FoodMenuItem, FoodOrder, FoodOrderStatus } from '../types/hms';
 
@@ -38,6 +40,16 @@ type KitchenNav =
   | 'completed'
   | 'notifications'
   | 'profile';
+
+const VALID_KITCHEN_SECTIONS: readonly KitchenNav[] = [
+  'overview',
+  'incoming',
+  'preparing',
+  'ready',
+  'completed',
+  'notifications',
+  'profile',
+];
 
 const NEXT_STATUS: Partial<
   Record<FoodOrderStatus, { next: FoodOrderStatus; label: string; style: string }>
@@ -80,7 +92,17 @@ export const KitchenDashboard: React.FC<KitchenDashboardProps> = ({ user }) => {
     markNotificationRead,
   } = useHms();
 
-  const [nav, setNav] = useState<KitchenNav>('overview');
+  const {
+    activeSection: nav,
+    handleNavigate: setNav,
+    showExitModal,
+    handleCancelExit,
+    handleConfirmExit,
+  } = useDashboardHistory<KitchenNav>({
+    defaultSection: 'overview',
+    validSections: VALID_KITCHEN_SECTIONS,
+    basePath: '/kitchen',
+  });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toast, setToast] = useState('');
   const [waFallbackLink, setWaFallbackLink] = useState('');
@@ -588,6 +610,13 @@ export const KitchenDashboard: React.FC<KitchenDashboardProps> = ({ user }) => {
           )}
         </main>
       </div>
+
+      <ExitConfirmationModal
+        isOpen={showExitModal}
+        onCancel={handleCancelExit}
+        onConfirmExit={handleConfirmExit}
+        onLogout={handleLogout}
+      />
     </div>
   );
 };
