@@ -25,31 +25,33 @@ export function diffNights(checkInISO: string, checkOutISO: string): number {
   return Math.max(0, diff);
 }
 
-export function formatShortDate(iso: string): string {
+export function formatShortDate(iso: string, lang?: 'en' | 'mr'): string {
   if (!iso) return '-';
   const [y, m, d] = iso.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString('en-IN', {
+  const locale = lang === 'mr' ? 'mr-IN' : 'en-IN';
+  return dt.toLocaleDateString(locale, {
     day: '2-digit',
     month: 'short',
   });
 }
 
-export function formatFullDate(iso: string): string {
+export function formatFullDate(iso: string, lang?: 'en' | 'mr'): string {
   if (!iso) return '-';
   const [y, m, d] = iso.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString('en-IN', {
+  const locale = lang === 'mr' ? 'mr-IN' : 'en-IN';
+  return dt.toLocaleDateString(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
 }
 
-export function formatWeekday(iso: string): string {
+export function formatWeekday(iso: string, lang?: 'en' | 'mr'): string {
   const [y, m, d] = iso.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString('en-IN', { weekday: 'short' });
+  return dt.toLocaleDateString(lang === 'mr' ? 'mr-IN' : 'en-IN', { weekday: 'short' });
 }
 
 export function formatINR(amount: number): string {
@@ -59,4 +61,3 @@ export function formatINR(amount: number): string {
     maximumFractionDigits: 0,
   }).format(Math.round(amount));
 }
-

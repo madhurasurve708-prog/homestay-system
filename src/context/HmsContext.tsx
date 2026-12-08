@@ -68,6 +68,12 @@ interface HmsContextValue {
   state: HmsState;
   updateRoomStatus: (roomNumber: string, status: RoomStatus) => void;
   updateRoomRate: (roomNumber: string, rate: number) => void;
+  updateRoomDetails: (
+    roomNumber: string,
+    patch: Partial<
+      Pick<Room, 'name' | 'category' | 'categoryGroup' | 'roomType' | 'description' | 'sampleRatePerNight' | 'status'>
+    >
+  ) => void;
   reconfigureRoomCategories: (standardCount: number, deluxeCount: number) => void;
   createBooking: (payload: NewBookingPayload) => { booking: Booking; bill: Bill };
   updateBookingStatus: (
@@ -100,6 +106,7 @@ interface HmsContextValue {
   updateFoodOrderStatus: (orderId: string, status: FoodOrderStatus) => void;
   toggleFoodAvailability: (itemId: string) => void;
   upsertFoodMenuItem: (item: FoodMenuItem) => void;
+  deleteFoodMenuItem: (itemId: string) => void;
   upsertBill: (bill: Bill) => void;
   combineOrderIntoRoomBill: (orderId: string, bookingId: string) => Bill;
   generateRestaurantBill: (orderId: string) => Bill;
@@ -207,6 +214,28 @@ export const HmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ),
     }));
   }, []);
+
+  const updateRoomDetails = useCallback(
+    (
+      roomNumber: string,
+      patch: Partial<
+        Pick<Room, 'name' | 'category' | 'categoryGroup' | 'roomType' | 'description' | 'sampleRatePerNight' | 'status'>
+      >
+    ) => {
+      setState((prev) => ({
+        ...prev,
+        rooms: prev.rooms.map((r) => (r.roomNumber === roomNumber ? { ...r, ...patch } : r)),
+        auditLogs: appendAudit(
+          prev,
+          'ROOM_UPDATED',
+          'room',
+          roomNumber,
+          `Updated details for Room #${roomNumber}.`
+        ),
+      }));
+    },
+    [actorName, actorRole]
+  );
 
   const reconfigureRoomCategories = useCallback((standardCount: number, deluxeCount: number) => {
     if (standardCount + deluxeCount !== 9 || standardCount < 0 || deluxeCount < 0) {
@@ -803,6 +832,31 @@ export const HmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
+  const deleteFoodMenuItem = useCallback(
+    (itemId: string) => {
+      setState((prev) => {
+        const target = prev.foodMenu.find((f) => f.id === itemId);
+        const nextOverrides = { ...prev.customPhotoOverrides };
+        delete nextOverrides[`food:${itemId}`];
+        return {
+          ...prev,
+          foodMenu: prev.foodMenu.filter((f) => f.id !== itemId),
+          customPhotoOverrides: nextOverrides,
+          auditLogs: target
+            ? appendAudit(
+                prev,
+                'MENU_ITEM_DELETED',
+                'food_menu',
+                itemId,
+                `Deleted dish "${target.name}" from kitchen menu.`
+              )
+            : prev.auditLogs,
+        };
+      });
+    },
+    [actorName, actorRole]
+  );
+
   const upsertBill = useCallback((bill: Bill) => {
     const totals = calculateBillTotals(bill);
     const normalized: Bill = { ...bill, paymentStatus: totals.derivedStatus };
@@ -1323,6 +1377,7 @@ export const HmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         state,
         updateRoomStatus,
         updateRoomRate,
+        updateRoomDetails,
         reconfigureRoomCategories,
         createBooking,
         updateBookingStatus,
@@ -1334,6 +1389,7 @@ export const HmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateFoodOrderStatus,
         toggleFoodAvailability,
         upsertFoodMenuItem,
+        deleteFoodMenuItem,
         upsertBill,
         combineOrderIntoRoomBill,
         generateRestaurantBill,

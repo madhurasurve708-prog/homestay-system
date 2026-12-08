@@ -1,4 +1,10 @@
 import React from 'react';
+import {
+  tBookingStatus,
+  tPaymentStatus,
+  tRoomStatus,
+  tSource,
+} from '../i18n/labelHelpers';
 import { useTranslation } from '../i18n/LanguageContext';
 import type {
   BookingSource,
@@ -11,7 +17,7 @@ export const RoomStatusBadge: React.FC<{ status: RoomStatus; compact?: boolean }
   status,
   compact = false,
 }) => {
-  const { t } = useTranslation();
+  const { language } = useTranslation();
 
   const styles: Record<RoomStatus, string> = {
     Available: 'bg-emerald-50 text-emerald-950 border-emerald-300 font-bold',
@@ -27,13 +33,6 @@ export const RoomStatusBadge: React.FC<{ status: RoomStatus; compact?: boolean }
     Maintenance: 'bg-stone-500',
   };
 
-  const labelKeys: Record<RoomStatus, string> = {
-    Available: 'status.available',
-    Booked: 'status.booked',
-    Occupied: 'status.occupied',
-    Maintenance: 'status.maintenance',
-  };
-
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border shadow-2xs ${
@@ -41,13 +40,13 @@ export const RoomStatusBadge: React.FC<{ status: RoomStatus; compact?: boolean }
       } ${styles[status]}`}
     >
       <span className={`h-2.5 w-2.5 rounded-full ${dots[status]}`} />
-      {compact ? status : t(labelKeys[status])}
+      {tRoomStatus(status, language)}
     </span>
   );
 };
 
 export const BookingStatusBadge: React.FC<{ status: BookingStatus }> = ({ status }) => {
-  const { t } = useTranslation();
+  const { language } = useTranslation();
 
   const styles: Record<BookingStatus, string> = {
     Pending: 'bg-amber-50 text-amber-950 border-amber-300',
@@ -59,27 +58,17 @@ export const BookingStatusBadge: React.FC<{ status: BookingStatus }> = ({ status
     Cancelled: 'bg-rose-50 text-rose-950 border-rose-300',
   };
 
-  const labelKeys: Record<BookingStatus, string> = {
-    Pending: 'status.pending',
-    Accepted: 'status.accepted',
-    Declined: 'status.declined',
-    Confirmed: 'status.confirmed',
-    'Checked-in': 'status.checkedIn',
-    'Checked-out': 'status.checkedOut',
-    Cancelled: 'status.cancelled',
-  };
-
   return (
     <span
       className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold ${styles[status]}`}
     >
-      {t(labelKeys[status])}
+      {tBookingStatus(status, language)}
     </span>
   );
 };
 
 export const SourceBadge: React.FC<{ source: BookingSource }> = ({ source }) => {
-  const { t } = useTranslation();
+  const { language } = useTranslation();
 
   const styles: Record<BookingSource, string> = {
     Direct: 'bg-stone-100 text-stone-900 border-stone-300 font-medium',
@@ -90,26 +79,17 @@ export const SourceBadge: React.FC<{ source: BookingSource }> = ({ source }) => 
     'Booking.com': 'bg-blue-50 text-blue-950 border-blue-300 font-bold',
   };
 
-  const labelKeys: Record<BookingSource, string> = {
-    Direct: 'sources.direct',
-    'Walk-in': 'sources.walkIn',
-    MakeMyTrip: 'sources.makeMyTrip',
-    Goibibo: 'sources.goibibo',
-    Agoda: 'sources.agoda',
-    'Booking.com': 'sources.bookingCom',
-  };
-
   return (
     <span
       className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs ${styles[source]}`}
     >
-      {t(labelKeys[source])}
+      {tSource(source, language)}
     </span>
   );
 };
 
 export const PaymentStatusBadge: React.FC<{ status: PaymentStatus }> = ({ status }) => {
-  const { t } = useTranslation();
+  const { language } = useTranslation();
 
   const styles: Record<PaymentStatus, string> = {
     Paid: 'bg-emerald-50 text-emerald-950 border-emerald-300 font-black',
@@ -118,18 +98,11 @@ export const PaymentStatusBadge: React.FC<{ status: PaymentStatus }> = ({ status
     Refunded: 'bg-stone-100 text-stone-800 border-stone-300 font-black',
   };
 
-  const labelKeys: Record<PaymentStatus, string> = {
-    Paid: 'status.paid',
-    'Partially Paid': 'status.partiallyPaid',
-    Pending: 'status.paymentDue',
-    Refunded: 'status.refunded',
-  };
-
   return (
     <span
       className={`inline-flex items-center rounded-full border px-3 py-1 text-xs ${styles[status]}`}
     >
-      {status === 'Refunded' ? 'Refunded' : t(labelKeys[status])}
+      {tPaymentStatus(status, language)}
     </span>
   );
 };

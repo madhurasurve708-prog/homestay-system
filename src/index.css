@@ -1,9 +1,15 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'DM Sans', 'Noto Sans Devanagari', 'Mukta', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Cormorant Garamond', 'Noto Sans Devanagari', 'Mukta', Georgia, Cambria, serif;
+}
+
 @layer base {
   :root {
-    --font-sans: 'DM Sans', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-serif: 'Cormorant Garamond', Georgia, Cambria, serif;
+    --font-sans: 'DM Sans', 'Noto Sans Devanagari', 'Mukta', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-serif: 'Cormorant Garamond', 'Noto Sans Devanagari', 'Mukta', Georgia, Cambria, serif;
+    --font-mr: 'Noto Sans Devanagari', 'Mukta', sans-serif;
     --color-forest: #102820;
     --color-emerald: #183a31;
     --color-champagne: #b58b4c;
@@ -14,6 +20,7 @@
   html {
     scroll-behavior: smooth;
     background: var(--color-ivory);
+    font-family: var(--font-sans);
   }
 
   body {
@@ -22,10 +29,52 @@
     font-family: var(--font-sans);
     background-color: var(--color-ivory);
     color: #1c1917;
+    overflow-x: hidden;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-serif);
+  }
+
+  /* Consistent, crisp Devanagari typography across all websites, dashboards, buttons, tables & modals */
+  html[lang="mr"],
+  html[lang="mr"] body,
+  html[lang="mr"] h1,
+  html[lang="mr"] h2,
+  html[lang="mr"] h3,
+  html[lang="mr"] h4,
+  html[lang="mr"] h5,
+  html[lang="mr"] h6,
+  html[lang="mr"] .font-display,
+  html[lang="mr"] .font-sans,
+  html[lang="mr"] button,
+  html[lang="mr"] input,
+  html[lang="mr"] select,
+  html[lang="mr"] textarea,
+  html[lang="mr"] table,
+  html[lang="mr"] th,
+  html[lang="mr"] td,
+  html[lang="mr"] label,
+  html[lang="mr"] p,
+  html[lang="mr"] span,
+  html[lang="mr"] a {
+    font-family: var(--font-mr) !important;
+  }
+
+  /* Prevent Devanagari ligature splitting and matra clipping caused by wide uppercase letter-spacing or tight leading */
+  html[lang="mr"] [class*="tracking-"] {
+    letter-spacing: 0.01em !important;
+  }
+
+  html[lang="mr"] h1,
+  html[lang="mr"] h2,
+  html[lang="mr"] h3,
+  html[lang="mr"] .font-display {
+    line-height: 1.32;
+  }
+
+  html[lang="mr"] .leading-none {
+    line-height: 1.28 !important;
   }
 
   button,

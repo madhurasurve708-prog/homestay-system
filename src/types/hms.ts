@@ -141,7 +141,9 @@ export interface FoodMenuItem {
   samplePrice: number;
   isAvailable: boolean;
   description?: string;
+  descriptionMr?: string;
   photoKey?: string;
+  imageUrl?: string;
 }
 
 export type FoodOrderType = 'Room Service' | 'Dine-in' | 'Takeaway';

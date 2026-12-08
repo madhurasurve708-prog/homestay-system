@@ -1,8 +1,10 @@
-import type { PhotoAsset } from '../types/hms';
+import type { FoodMenuItem, PhotoAsset, Room } from '../types/hms';
 
 const baseUrl = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
+
+export const REMOVED_PHOTO_SENTINEL = '__REMOVED__';
 
 export const PHOTO_ASSETS: Record<string, PhotoAsset> = {
   'exterior-main': {
@@ -95,3 +97,68 @@ export const VERIFIED_PROPERTY_GALLERY = [
   PHOTO_ASSETS['standard-room-wood'],
   PHOTO_ASSETS['standard-room-butterfly'],
 ];
+
+export const DEFAULT_FOOD_PHOTOS: Record<string, string> = {
+  'f-bf-1': `${baseUrl}images/food/f-bf-1.jpg`,
+  'f-bf-2': `${baseUrl}images/food/f-bf-2.jpg`,
+  'f-bf-3': `${baseUrl}images/food/f-bf-3.jpg`,
+  'f-bf-4': `${baseUrl}images/food/f-bf-4.jpg`,
+  'f-bf-5': `${baseUrl}images/food/f-bf-5.jpg`,
+  'f-bf-6': `${baseUrl}images/food/f-bf-6.jpg`,
+  'f-bf-7': `${baseUrl}images/food/f-bf-7.jpg`,
+  'f-bf-8': `${baseUrl}images/food/f-bf-8.jpg`,
+  'f-veg-1': `${baseUrl}images/food/f-veg-1.jpg`,
+  'f-veg-2': `${baseUrl}images/food/f-veg-2.jpg`,
+  'f-nveg-1': `${baseUrl}images/food/f-nveg-1.jpg`,
+  'f-nveg-2': `${baseUrl}images/food/f-nveg-2.jpg`,
+  'f-fth-1': `${baseUrl}images/food/f-fth-1.jpg`,
+  'f-fth-2': `${baseUrl}images/food/f-fth-2.jpg`,
+  'f-fth-3': `${baseUrl}images/food/f-fth-3.jpg`,
+  'f-fth-4': `${baseUrl}images/food/f-fth-4.jpg`,
+  'f-fth-5': `${baseUrl}images/food/f-fth-5.jpg`,
+  'f-ffr-1': `${baseUrl}images/food/f-ffr-1.jpg`,
+  'f-ffr-2': `${baseUrl}images/food/f-ffr-2.jpg`,
+  'f-ffr-3': `${baseUrl}images/food/f-ffr-3.jpg`,
+  'f-ffr-4': `${baseUrl}images/food/f-ffr-4.jpg`,
+  'f-ffr-5': `${baseUrl}images/food/f-ffr-5.jpg`,
+};
+
+export function getRoomPhotoKey(roomNumber: string): string {
+  return `room:${roomNumber}`;
+}
+
+export function getFoodPhotoKey(itemId: string): string {
+  return `food:${itemId}`;
+}
+
+export function resolveRoomPhotoUrl(
+  room: Pick<Room, 'roomNumber' | 'photoId' | 'categoryGroup'>,
+  customPhotoOverrides: Record<string, string> = {}
+): string | null {
+  const roomOverride = customPhotoOverrides[getRoomPhotoKey(room.roomNumber)];
+  if (roomOverride === REMOVED_PHOTO_SENTINEL) return null;
+  if (roomOverride) return roomOverride;
+
+  const assetOverride = customPhotoOverrides[room.photoId];
+  if (assetOverride === REMOVED_PHOTO_SENTINEL) return null;
+  if (assetOverride) return assetOverride;
+
+  const isDeluxe =
+    (room.categoryGroup || (room.roomNumber.startsWith('B') ? 'Deluxe' : 'Standard')) === 'Deluxe';
+  const fallbackAsset = PHOTO_ASSETS[room.photoId] ?? PHOTO_ASSETS[isDeluxe ? 'deluxe-ac-suite' : 'standard-cottage'];
+  return fallbackAsset?.url ?? `${baseUrl}images/verified/photo-1.jpg`;
+}
+
+export function resolveFoodPhotoUrl(
+  item: Pick<FoodMenuItem, 'id' | 'imageUrl'>,
+  customPhotoOverrides: Record<string, string> = {}
+): string | null {
+  const override = customPhotoOverrides[getFoodPhotoKey(item.id)];
+  if (override === REMOVED_PHOTO_SENTINEL) return null;
+  if (override) return override;
+
+  if (item.imageUrl === REMOVED_PHOTO_SENTINEL) return null;
+  if (item.imageUrl) return item.imageUrl;
+
+  return DEFAULT_FOOD_PHOTOS[item.id] ?? null;
+}

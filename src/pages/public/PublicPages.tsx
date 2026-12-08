@@ -17,14 +17,15 @@ import {
 import { Link, useSearchParams } from 'react-router-dom';
 import { useHms } from '../../context/HmsContext';
 import { AMENITY_MR, ROOM_DESC_MR } from '../../data/bilingualPublicCopy';
-import { PHOTO_ASSETS, VERIFIED_PROPERTY_GALLERY } from '../../data/photoAssets';
+import { resolveRoomPhotoUrl, VERIFIED_PROPERTY_GALLERY } from '../../data/photoAssets';
 import { usePublicBootstrap } from '../../hooks/usePublicBootstrap';
+import { tRoomName } from '../../i18n/labelHelpers';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { formatINR } from '../../utils/dateUtils';
 import { RestaurantPage } from './RestaurantPage';
 
 export const PublicRoomsPage: React.FC = () => {
-  const { rooms } = usePublicBootstrap();
+  const { rooms, customPhotoOverrides } = usePublicBootstrap();
   const { language, t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = searchParams.get('category');
@@ -105,8 +106,8 @@ export const PublicRoomsPage: React.FC = () => {
             const isDeluxe =
               (room.categoryGroup || (room.roomNumber.startsWith('B') ? 'Deluxe' : 'Standard')) ===
               'Deluxe';
-            const fallbackPhotoId = isDeluxe ? 'deluxe-ac-suite' : 'standard-cottage';
-            const photoAsset = PHOTO_ASSETS[room.photoId] ?? PHOTO_ASSETS[fallbackPhotoId];
+            const roomPhotoUrl = resolveRoomPhotoUrl(room, customPhotoOverrides);
+            const displayRoomName = tRoomName(room, language);
             const descriptionText =
               language === 'mr'
                 ? ROOM_DESC_MR[isDeluxe ? 'Deluxe' : 'Standard']
@@ -121,12 +122,19 @@ export const PublicRoomsPage: React.FC = () => {
                 className="group flex flex-col overflow-hidden rounded-[1.5rem] border border-[#e6dfd2] bg-white shadow-[0_8px_30px_rgba(24,42,33,0.06)] transition hover:-translate-y-1 hover:shadow-[0_16px_42px_rgba(24,42,33,0.12)]"
               >
                 <div className="relative aspect-[16/11] overflow-hidden bg-[#eae4d8]">
-                  <img
-                    src={photoAsset?.url ?? PHOTO_ASSETS['exterior-main']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-1.jpg`}
-                    alt={`${room.name} (${room.category})`}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                  />
+                  {roomPhotoUrl ? (
+                    <img
+                      src={roomPhotoUrl}
+                      alt={`${displayRoomName} (${room.category})`}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center bg-[#ede7dc] px-4 text-center text-xs font-semibold text-stone-500">
+                      <BedDouble className="mb-1.5 h-6 w-6 text-[#9b763f]" />
+                      <span>{displayRoomName}</span>
+                    </div>
+                  )}
                   <div className="absolute left-4 top-4 flex items-center gap-2">
                     <span className="rounded-full bg-[#102820]/90 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
                       {room.roomNumber}
@@ -156,7 +164,7 @@ export const PublicRoomsPage: React.FC = () => {
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h2 className="font-display text-2xl text-[#18362e]">{room.name}</h2>
+                        <h2 className="font-display text-2xl text-[#18362e]">{displayRoomName}</h2>
                         <p className="mt-1 flex items-center gap-1.5 text-xs text-stone-500">
                           <Users className="h-3.5 w-3.5 text-[#a88045]" />
                           {t('pub.rooms.upToGuests', { n: room.maxCapacity })}

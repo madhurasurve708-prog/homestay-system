@@ -18,6 +18,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { BookingStatusBadge, PaymentStatusBadge, SourceBadge } from '../components/StatusBadge';
+import { tBookingStatus, tPaymentStatus, tRoomCategory, tSource } from '../i18n/labelHelpers';
+import { useTranslation } from '../i18n/LanguageContext';
 import type {
   Bill,
   Booking,
@@ -69,6 +71,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
   onOpenBillingForBooking,
   onDeleteBooking,
 }) => {
+  const { language, t } = useTranslation();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | BookingStatus>('All');
   const [sourceFilter, setSourceFilter] = useState<'All' | BookingSource>('All');
@@ -599,10 +602,10 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#9b763f]">
-              Hotel Management · Reservations Ledger
+              {t('bookings.bannerMsg')}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold text-[#102820]">
-              Booking Register ({filteredBookings.length})
+              {t('bookings.bannerTitle')} ({filteredBookings.length})
             </h2>
           </div>
 
@@ -611,7 +614,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
             onClick={onOpenNewBooking}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#c79a55] px-4 py-2.5 text-xs font-bold text-[#102820] shadow-xs transition hover:bg-[#d8b775]"
           >
-            <CalendarPlus className="h-4 w-4" /> New Internal Booking
+            <CalendarPlus className="h-4 w-4" /> {t('admin.newInternalBooking')}
           </button>
         </div>
 
@@ -622,7 +625,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search guest, phone, booking ID or room…"
+              placeholder={t('bookings.searchPlaceholder')}
               className="h-10 w-full rounded-xl border border-stone-200 bg-[#fbfaf7] pl-9 pr-3 text-xs outline-none focus:border-[#b58b4c]"
             />
           </div>
@@ -633,12 +636,14 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
             aria-label="Filter by booking status"
             className="h-10 rounded-xl border border-stone-200 bg-[#fbfaf7] px-3 text-xs font-semibold outline-none focus:border-[#b58b4c]"
           >
-            <option value="All">All Booking Statuses</option>
-            <option value="Pending">Pending</option>
-            <option value="Confirmed">Confirmed</option>
-            <option value="Checked-in">Checked-in</option>
-            <option value="Checked-out">Checked-out</option>
-            <option value="Cancelled">Cancelled</option>
+            <option value="All">{t('common.all')}</option>
+            {(['Pending', 'Accepted', 'Declined', 'Confirmed', 'Checked-in', 'Checked-out', 'Cancelled'] as const).map(
+              (st) => (
+                <option key={st} value={st}>
+                  {tBookingStatus(st, language)}
+                </option>
+              )
+            )}
           </select>
 
           <select
@@ -647,13 +652,14 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
             aria-label="Filter by booking source"
             className="h-10 rounded-xl border border-stone-200 bg-[#fbfaf7] px-3 text-xs font-semibold outline-none focus:border-[#b58b4c]"
           >
-            <option value="All">All Sources</option>
-            <option value="Direct">Direct</option>
-            <option value="Walk-in">Walk-in</option>
-            <option value="MakeMyTrip">MakeMyTrip</option>
-            <option value="Goibibo">Goibibo</option>
-            <option value="Booking.com">Booking.com</option>
-            <option value="Agoda">Agoda</option>
+            <option value="All">{t('bookings.allSources')}</option>
+            {(['Direct', 'Walk-in', 'MakeMyTrip', 'Goibibo', 'Booking.com', 'Agoda'] as const).map(
+              (src) => (
+                <option key={src} value={src}>
+                  {tSource(src, language)}
+                </option>
+              )
+            )}
           </select>
 
           <select
@@ -662,11 +668,12 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
             aria-label="Filter by payment status"
             className="h-10 rounded-xl border border-stone-200 bg-[#fbfaf7] px-3 text-xs font-semibold outline-none focus:border-[#b58b4c]"
           >
-            <option value="All">All Payment Statuses</option>
-            <option value="Paid">Paid</option>
-            <option value="Partially Paid">Partially Paid</option>
-            <option value="Pending">Pending</option>
-            <option value="Refunded">Refunded</option>
+            <option value="All">{t('common.all')}</option>
+            {(['Paid', 'Partially Paid', 'Pending', 'Refunded'] as const).map((pst) => (
+              <option key={pst} value={pst}>
+                {tPaymentStatus(pst, language)}
+              </option>
+            ))}
           </select>
 
           <div className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-[#fbfaf7] px-2.5 text-[11px] text-stone-600">
@@ -696,18 +703,18 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
           <table className="w-full border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase tracking-wider text-stone-500">
-                <th className="p-3">Booking ID</th>
-                <th className="p-3">Guest Name</th>
-                <th className="p-3">Phone</th>
-                <th className="p-3">Source</th>
-                <th className="p-3">Category &amp; Room</th>
-                <th className="p-3">Check-in</th>
-                <th className="p-3">Check-out</th>
-                <th className="p-3 text-center">Guests</th>
-                <th className="p-3 text-right">Total</th>
-                <th className="p-3">Payment</th>
-                <th className="p-3">Status</th>
-                <th className="p-3 text-right">Actions</th>
+                <th className="p-3">ID</th>
+                <th className="p-3">{t('common.guest')}</th>
+                <th className="p-3">{t('common.phone')}</th>
+                <th className="p-3">{t('newBookingModal.bookingSourceLabel')}</th>
+                <th className="p-3">{t('common.room')}</th>
+                <th className="p-3">{t('pub.home.checkIn')}</th>
+                <th className="p-3">{t('pub.home.checkOut')}</th>
+                <th className="p-3 text-center">{t('common.guests')}</th>
+                <th className="p-3 text-right">{t('common.total')}</th>
+                <th className="p-3">{t('kitchen.paymentStatus')}</th>
+                <th className="p-3">{t('common.status')}</th>
+                <th className="p-3 text-right">{t('common.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
@@ -721,7 +728,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                   </td>
                   <td className="p-3">
                     <span className="font-bold text-[#183a31]">#{b.roomNumber}</span> ·{' '}
-                    <span className="text-stone-600">{b.roomCategory}</span>
+                    <span className="text-stone-600">{tRoomCategory(b.roomCategory, language)}</span>
                   </td>
                   <td className="p-3 whitespace-nowrap text-stone-700">{b.checkInDate}</td>
                   <td className="p-3 whitespace-nowrap text-stone-700">{b.checkOutDate}</td>
@@ -742,7 +749,7 @@ export const BookingsPage: React.FC<BookingsPageProps> = ({
                         onClick={() => setDetailBookingId(b.id)}
                         className="inline-flex items-center gap-1 rounded-lg bg-[#102820] px-2.5 py-1.5 text-[11px] font-bold text-[#e2c283] hover:bg-[#183a31]"
                       >
-                        <Eye className="h-3.5 w-3.5" /> View Details
+                        <Eye className="h-3.5 w-3.5" /> {t('requests.viewDetails')}
                       </button>
                       {onDeleteBooking && (
                         <button

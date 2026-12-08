@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, Eye, Search } from 'lucide-react';
 import { PaymentStatusBadge } from '../components/StatusBadge';
+import { tPaymentStatus } from '../i18n/labelHelpers';
+import { useTranslation } from '../i18n/LanguageContext';
 import type { Bill, Booking, CheckoutRecord, PaymentStatus } from '../types/hms';
 import { formatFullDate, formatINR } from '../utils/dateUtils';
 
@@ -17,6 +19,7 @@ export const CheckoutHistorySection: React.FC<CheckoutHistorySectionProps> = ({
   bookings,
   onViewInvoice,
 }) => {
+  const { language, t } = useTranslation();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | PaymentStatus>('All');
   const [fromDate, setFromDate] = useState('');
@@ -44,10 +47,10 @@ export const CheckoutHistorySection: React.FC<CheckoutHistorySectionProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9b763f]">
-            Completed Departures Ledger
+            {t('checkout.billingSection.billingHistory')}
           </p>
           <h3 className="mt-1 font-display text-2xl font-bold text-[#102820]">
-            Checkout History ({filteredRecords.length})
+            {t('admin.overview.recentCheckOuts')} ({filteredRecords.length})
           </h3>
         </div>
 
@@ -57,8 +60,8 @@ export const CheckoutHistorySection: React.FC<CheckoutHistorySectionProps> = ({
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Guest, Room, Booking or Invoice #"
-              className="h-9 w-60 rounded-xl border border-stone-200 bg-[#fbfaf7] pl-8 pr-3 text-xs outline-none focus:border-[#b58b4c]"
+              placeholder={t('common.search')}
+              className="h-9 w-56 rounded-xl border border-stone-200 bg-[#fbfaf7] pl-8 pr-3 text-xs outline-none focus:border-[#b58b4c]"
             />
           </div>
 
@@ -68,10 +71,10 @@ export const CheckoutHistorySection: React.FC<CheckoutHistorySectionProps> = ({
             aria-label="Filter checkout history by payment status"
             className="h-9 rounded-xl border border-stone-200 bg-[#fbfaf7] px-3 text-xs font-semibold outline-none focus:border-[#b58b4c]"
           >
-            <option value="All">All Statuses</option>
-            <option value="Paid">Paid</option>
-            <option value="Partially Paid">Partially Paid</option>
-            <option value="Pending">Pending</option>
+            <option value="All">{t('common.all')}</option>
+            <option value="Paid">{tPaymentStatus('Paid', language)}</option>
+            <option value="Partially Paid">{tPaymentStatus('Partially Paid', language)}</option>
+            <option value="Pending">{tPaymentStatus('Pending', language)}</option>
           </select>
 
           <label className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-[#fbfaf7] px-2.5 py-1 text-[11px] text-stone-600">
@@ -116,16 +119,16 @@ export const CheckoutHistorySection: React.FC<CheckoutHistorySectionProps> = ({
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase tracking-wider text-stone-500">
-              <th className="p-3">Guest Name</th>
-              <th className="p-3">Room</th>
-              <th className="p-3">Booking ID</th>
-              <th className="p-3">Checkout Date</th>
-              <th className="p-3">Invoice #</th>
-              <th className="p-3 text-right">Total Bill</th>
-              <th className="p-3 text-right">Paid</th>
-              <th className="p-3 text-right">Outstanding</th>
-              <th className="p-3">Status</th>
-              <th className="p-3 text-right">Invoice</th>
+              <th className="p-3">{t('common.guest')}</th>
+              <th className="p-3">{t('common.room')}</th>
+              <th className="p-3">ID</th>
+              <th className="p-3">{t('common.date')}</th>
+              <th className="p-3">{t('billing.billNumber')}</th>
+              <th className="p-3 text-right">{t('common.total')}</th>
+              <th className="p-3 text-right">{t('common.amountPaid')}</th>
+              <th className="p-3 text-right">{t('common.balanceDue')}</th>
+              <th className="p-3">{t('common.status')}</th>
+              <th className="p-3 text-right">{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-stone-100">

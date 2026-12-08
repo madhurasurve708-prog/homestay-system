@@ -24,7 +24,8 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import { NotificationBell } from './NotificationBell';
+import { tBookingStatus, tOrderStatus, tPaymentStatus, tRoomStatus, tSource } from '../i18n/labelHelpers';
+import { useTranslation } from '../i18n/LanguageContext';
 import type {
   Bill,
   Booking,
@@ -35,6 +36,8 @@ import type {
   Room,
 } from '../types/hms';
 import { formatFullDate, getTodayISO } from '../utils/dateUtils';
+import { LanguageTogglePill } from './LanguageTogglePill';
+import { NotificationBell } from './NotificationBell';
 
 export interface GlobalSearchMatch {
   type: 'booking' | 'room' | 'order' | 'bill';
@@ -86,6 +89,7 @@ export const Layout: React.FC<LayoutProps> = ({
   onSelectSearchMatch,
   children,
 }) => {
+  const { language, t } = useTranslation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -98,50 +102,50 @@ export const Layout: React.FC<LayoutProps> = ({
   const navGroups: NavGroup[] = useMemo(
     () => [
       {
-        heading: 'MAIN',
+        heading: t('admin.groups.main'),
         items: [
-          { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
-          { id: 'analytics', label: 'Analytics', icon: TrendingUp },
+          { id: 'dashboard', label: t('admin.nav.dashboard'), icon: LayoutDashboard },
+          { id: 'analytics', label: t('admin.nav.analytics'), icon: TrendingUp },
         ],
       },
       {
-        heading: 'HOTEL MANAGEMENT',
+        heading: t('admin.groups.hotel'),
         items: [
-          { id: 'bookings', label: 'Booking Register', icon: ClipboardList },
-          { id: 'bookingRequests', label: 'Booking Requests', icon: Inbox },
-          { id: 'rooms', label: 'Rooms Management', icon: BedDouble },
-          { id: 'checkin', label: 'Check-in / Check-out', icon: UserCheck },
+          { id: 'bookings', label: t('admin.nav.bookings'), icon: ClipboardList },
+          { id: 'bookingRequests', label: t('admin.nav.bookingRequests'), icon: Inbox },
+          { id: 'rooms', label: t('admin.nav.rooms'), icon: BedDouble },
+          { id: 'checkin', label: t('admin.nav.checkin'), icon: UserCheck },
         ],
       },
       {
-        heading: 'RESTAURANT',
+        heading: t('admin.groups.restaurant'),
         items: [
-          { id: 'restaurant', label: 'Restaurant & Menu', icon: UtensilsCrossed },
-          { id: 'restaurantOrders', label: 'Restaurant Orders', icon: ShoppingBag },
+          { id: 'restaurant', label: t('admin.nav.restaurant'), icon: UtensilsCrossed },
+          { id: 'restaurantOrders', label: t('admin.nav.restaurantOrders'), icon: ShoppingBag },
         ],
       },
       {
-        heading: 'FINANCE',
+        heading: t('admin.groups.finance'),
         items: [
-          { id: 'billing', label: 'Billing & Payments', icon: ReceiptIndianRupee },
-          { id: 'reports', label: 'Revenue Reports', icon: BarChart3 },
+          { id: 'billing', label: t('admin.nav.billing'), icon: ReceiptIndianRupee },
+          { id: 'reports', label: t('admin.nav.reports'), icon: BarChart3 },
         ],
       },
       {
-        heading: 'MANAGEMENT',
+        heading: t('admin.groups.management'),
         items: [
-          { id: 'staff', label: 'Staff Management', icon: Users },
+          { id: 'staff', label: t('admin.nav.staff'), icon: Users },
           {
             id: 'notifications',
-            label: 'Notifications',
+            label: t('admin.nav.notifications'),
             icon: Bell,
             badgeCount: unreadCount,
           },
-          { id: 'settings', label: 'Settings', icon: Settings },
+          { id: 'settings', label: t('admin.nav.settings'), icon: Settings },
         ],
       },
     ],
-    [unreadCount]
+    [unreadCount, t]
   );
 
   const flatNav = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups]);
@@ -163,7 +167,10 @@ export const Layout: React.FC<LayoutProps> = ({
           type: 'booking',
           id: b.id,
           title: `${b.guest.fullName} · ${b.bookingCode}`,
-          subtitle: `Room #${b.roomNumber} · ${b.status} · ${b.source}`,
+          subtitle: `${t('common.room')} #${b.roomNumber} · ${tBookingStatus(
+            b.status,
+            language
+          )} · ${tSource(b.source, language)}`,
           section: 'bookings',
         });
       }
@@ -173,42 +180,36 @@ export const Layout: React.FC<LayoutProps> = ({
         results.push({
           type: 'room',
           id: r.id,
-          title: `${r.name} (Room #${r.roomNumber})`,
-          subtitle: `${r.roomType} · ${r.status}`,
+          title: `${r.name} (#${r.roomNumber})`,
+          subtitle: `${r.roomType} · ${tRoomStatus(r.status, language)}`,
           section: 'rooms',
         });
       }
     }
     for (const o of foodOrders) {
-      if (
-        o.orderCode.toLowerCase().includes(q) ||
-        o.customerName.toLowerCase().includes(q)
-      ) {
+      if (o.orderCode.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q)) {
         results.push({
           type: 'order',
           id: o.id,
           title: `${o.orderCode} · ${o.customerName}`,
-          subtitle: `${o.orderType} · ${o.status}`,
+          subtitle: `${o.orderType} · ${tOrderStatus(o.status, language)}`,
           section: 'restaurantOrders',
         });
       }
     }
     for (const bl of bills) {
-      if (
-        bl.invoiceNumber.toLowerCase().includes(q) ||
-        bl.guestName.toLowerCase().includes(q)
-      ) {
+      if (bl.invoiceNumber.toLowerCase().includes(q) || bl.guestName.toLowerCase().includes(q)) {
         results.push({
           type: 'bill',
           id: bl.id,
           title: `${bl.invoiceNumber} · ${bl.guestName}`,
-          subtitle: `Room #${bl.roomNumber} · ${bl.paymentStatus}`,
+          subtitle: `#${bl.roomNumber} · ${tPaymentStatus(bl.paymentStatus, language)}`,
           section: 'billing',
         });
       }
     }
     return results.slice(0, 8);
-  }, [searchQuery, bookings, rooms, foodOrders, bills]);
+  }, [searchQuery, bookings, rooms, foodOrders, bills, language, t]);
 
   const handleSelect = (id: NavSection) => {
     onNavigate(id);
@@ -217,8 +218,8 @@ export const Layout: React.FC<LayoutProps> = ({
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f7f5ef] font-sans text-stone-900">
-      {/* Desktop Collapsible Minimal Sidebar (ONLY Icon + Main Label) */}
+    <div className="flex min-h-screen overflow-x-hidden bg-[#f7f5ef] font-sans text-stone-900">
+      {/* Desktop Collapsible Sidebar */}
       <aside
         className={`hidden shrink-0 flex-col border-r border-[#d5ad67]/15 bg-[#102820] text-stone-100 transition-all duration-300 lg:flex ${
           sidebarCollapsed ? 'w-20' : 'w-68'
@@ -235,7 +236,7 @@ export const Layout: React.FC<LayoutProps> = ({
                   SUN SHINE
                 </h1>
                 <p className="truncate text-[10px] font-bold uppercase tracking-[0.2em] text-[#d8b775]">
-                  Malvan Admin
+                  {t('admin.portalTitle')}
                 </p>
               </div>
             )}
@@ -245,7 +246,6 @@ export const Layout: React.FC<LayoutProps> = ({
             onClick={() => setSidebarCollapsed((c) => !c)}
             className="rounded-lg p-1.5 text-white/70 transition hover:bg-white/10 hover:text-white"
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {sidebarCollapsed ? (
               <PanelLeftOpen className="h-4 w-4" />
@@ -319,24 +319,24 @@ export const Layout: React.FC<LayoutProps> = ({
           <button
             type="button"
             onClick={onOpenNewBooking}
-            title={sidebarCollapsed ? 'New Internal Booking' : undefined}
+            title={sidebarCollapsed ? t('admin.newInternalBooking') : undefined}
             className={`flex w-full items-center justify-center gap-2 rounded-xl bg-[#183a31] py-2.5 text-xs font-bold text-[#e5c27b] ring-1 ring-[#d8b775]/35 transition hover:bg-[#214f43] ${
               sidebarCollapsed ? 'px-0' : 'px-3'
             }`}
           >
             <CalendarPlus className="h-4 w-4 shrink-0" />
-            {!sidebarCollapsed && <span>New Internal Booking</span>}
+            {!sidebarCollapsed && <span>{t('admin.newInternalBooking')}</span>}
           </button>
           <button
             type="button"
             onClick={onLogout}
-            title={sidebarCollapsed ? 'Logout' : undefined}
+            title={sidebarCollapsed ? t('admin.logout') : undefined}
             className={`flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 py-2 text-xs font-medium text-white/75 transition hover:bg-white/10 hover:text-white ${
               sidebarCollapsed ? 'px-0' : 'px-3'
             }`}
           >
             <LogOut className="h-3.5 w-3.5 shrink-0" />
-            {!sidebarCollapsed && <span>Logout</span>}
+            {!sidebarCollapsed && <span>{t('admin.logout')}</span>}
           </button>
         </div>
       </aside>
@@ -358,10 +358,13 @@ export const Layout: React.FC<LayoutProps> = ({
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-lg p-1.5 text-white/70 hover:bg-white/10"
-                aria-label="Close drawer"
+                aria-label={t('common.close')}
               >
                 <X className="h-5 w-5" />
               </button>
+            </div>
+            <div className="px-4 pt-3">
+              <LanguageTogglePill variant="dark" />
             </div>
             <nav className="flex-1 space-y-5 overflow-y-auto p-3">
               {navGroups.map((group) => (
@@ -393,15 +396,34 @@ export const Layout: React.FC<LayoutProps> = ({
                 </div>
               ))}
             </nav>
+            <div className="space-y-2 border-t border-white/10 p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenNewBooking();
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#183a31] py-2.5 text-xs font-bold text-[#e5c27b]"
+              >
+                <CalendarPlus className="h-4 w-4" /> {t('admin.newInternalBooking')}
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 py-2.5 text-xs font-bold"
+              >
+                <LogOut className="h-4 w-4" /> {t('admin.logout')}
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* Main Content Shell with Luxury Topbar */}
+      {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
         <header className="sticky top-0 z-30 border-b border-[#e6dfd2] bg-white/95 px-4 py-3 backdrop-blur-md sm:px-8">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
@@ -410,27 +432,29 @@ export const Layout: React.FC<LayoutProps> = ({
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-400">
-                  <span>Admin</span>
+                  <span>{t('admin.roleLabel')}</span>
                   <ChevronRight className="h-3 w-3" />
-                  <span className="text-[#9b763f]">{currentNav?.label ?? 'Overview'}</span>
+                  <span className="truncate text-[#9b763f]">
+                    {currentNav?.label ?? t('admin.nav.dashboard')}
+                  </span>
                 </div>
-                <p className="font-display text-lg font-bold text-[#102820] sm:text-xl">
-                  Welcome back, {adminName}
+                <p className="truncate font-display text-lg font-bold text-[#102820] sm:text-xl">
+                  {t('admin.welcomeBack', { name: adminName })}
                 </p>
               </div>
             </div>
 
             {/* Global Search */}
-            <div className="relative order-3 w-full md:order-2 md:w-80 lg:w-96">
+            <div className="relative order-3 w-full md:order-2 md:w-72 lg:w-96">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
               <input
                 value={searchQuery}
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search guest, booking ID, room, invoice, order…"
+                placeholder={t('admin.searchPlaceholder')}
                 className="h-10 w-full rounded-xl border border-[#e3dac9] bg-[#fbfaf7] pl-10 pr-4 text-xs text-[#102820] outline-none transition focus:border-[#b58b4c] focus:bg-white"
               />
               {searchFocused && searchQuery.trim().length >= 2 && (
@@ -463,21 +487,26 @@ export const Layout: React.FC<LayoutProps> = ({
                     </div>
                   ) : (
                     <p className="p-4 text-center text-xs text-stone-500">
-                      No matching bookings, rooms, orders or bills.
+                      {t('admin.noSearchMatches')}
                     </p>
                   )}
                 </div>
               )}
             </div>
 
-            {/* Right Topbar Meta, Bell & Profile Dropdown */}
-            <div className="order-2 flex items-center gap-3 md:order-3">
+            {/* Right Topbar Meta, Language Pill, Bell & Profile Dropdown */}
+            <div className="order-2 flex items-center gap-2.5 md:order-3">
+              <div className="hidden sm:block">
+                <LanguageTogglePill />
+              </div>
+
               <span className="hidden rounded-xl border border-[#e6dfd2] bg-[#fbfaf7] px-3 py-1.5 text-xs font-semibold text-[#183a31] xl:inline-block">
-                {formatFullDate(today)}
+                {formatFullDate(today, language)}
               </span>
 
               <NotificationBell
                 notifications={notifications}
+                role="admin"
                 onRefresh={onRefreshNotifications}
               />
 
@@ -492,7 +521,9 @@ export const Layout: React.FC<LayoutProps> = ({
                   </span>
                   <div className="hidden sm:block">
                     <p className="text-xs font-bold leading-none text-[#102820]">{adminName}</p>
-                    <p className="mt-0.5 text-[10px] font-medium text-[#9b763f]">Administrator</p>
+                    <p className="mt-0.5 text-[10px] font-medium text-[#9b763f]">
+                      {t('admin.roleLabel')}
+                    </p>
                   </div>
                   <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
                 </button>
@@ -501,7 +532,7 @@ export const Layout: React.FC<LayoutProps> = ({
                   <div className="absolute right-0 top-12 z-50 w-52 overflow-hidden rounded-2xl border border-[#e3dac9] bg-white p-1.5 shadow-xl">
                     <div className="border-b border-stone-100 px-3 py-2">
                       <p className="text-xs font-bold text-[#102820]">{adminName}</p>
-                      <p className="text-[11px] text-stone-500">Sun Shine Home Stay</p>
+                      <p className="text-[11px] text-stone-500">{t('common.hotelName')}</p>
                     </div>
                     <button
                       type="button"
@@ -511,7 +542,8 @@ export const Layout: React.FC<LayoutProps> = ({
                       }}
                       className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-stone-700 hover:bg-[#faf7f0]"
                     >
-                      <Bell className="h-3.5 w-3.5 text-[#9b763f]" /> Notifications ({unreadCount})
+                      <Bell className="h-3.5 w-3.5 text-[#9b763f]" />{' '}
+                      {t('admin.nav.notifications')} ({unreadCount})
                     </button>
                     <button
                       type="button"
@@ -521,7 +553,7 @@ export const Layout: React.FC<LayoutProps> = ({
                       }}
                       className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold text-stone-700 hover:bg-[#faf7f0]"
                     >
-                      <Settings className="h-3.5 w-3.5 text-[#9b763f]" /> Hotel Settings
+                      <Settings className="h-3.5 w-3.5 text-[#9b763f]" /> {t('admin.hotelSettings')}
                     </button>
                     <button
                       type="button"
@@ -531,7 +563,7 @@ export const Layout: React.FC<LayoutProps> = ({
                       }}
                       className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold text-rose-700 hover:bg-rose-50"
                     >
-                      <LogOut className="h-3.5 w-3.5" /> Logout
+                      <LogOut className="h-3.5 w-3.5" /> {t('admin.logout')}
                     </button>
                   </div>
                 )}
@@ -540,9 +572,7 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8">
-          {children}
-        </main>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 import React from 'react';
 import { Crown, Printer, X } from 'lucide-react';
+import { tPaymentMethod, tRoomCategory } from '../i18n/labelHelpers';
+import { useTranslation } from '../i18n/LanguageContext';
 import type { Bill, Booking, PaymentRecord, PropertySettings } from '../types/hms';
 import { calculateBillTotals } from '../utils/billingUtils';
 import { formatFullDate, formatINR } from '../utils/dateUtils';
@@ -20,6 +22,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   payments = [],
   onClose,
 }) => {
+  const { language, t } = useTranslation();
   if (!bill) return null;
 
   const totals = calculateBillTotals(bill);
@@ -37,7 +40,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
       <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#d5c39c] bg-white shadow-2xl">
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-stone-200 bg-[#102820] px-6 py-4 text-white print:hidden">
           <div>
-            <h3 className="font-display text-lg font-bold">Guest Folio Invoice View</h3>
+            <h3 className="font-display text-lg font-bold">{t('invoice.modalTitle')}</h3>
             <p className="text-xs text-[#e2c283]">{bill.invoiceNumber}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -87,24 +90,15 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             <div className="text-left sm:text-right">
               <span className="inline-block rounded-lg bg-[#102820] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#e2c283]">
                 {bill.billType === 'restaurant'
-                  ? 'Food Bill'
-                  : bill.billType === 'room'
-                    ? 'Room Bill'
-                    : 'Combined Bill'}
-              </span>
-              <span
-                className={`ml-2 inline-block rounded-lg px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
-                  bill.billStatus === 'Draft'
-                    ? 'bg-amber-100 text-amber-900'
-                    : 'bg-emerald-100 text-emerald-900'
-                }`}
-              >
-                {bill.billStatus || 'Generated'}
+                  ? t('invoice.restaurantBill')
+                  : t('invoice.folioInvoice')}
               </span>
               <p className="mt-2 font-mono text-xl font-black text-[#102820]">
                 {bill.invoiceNumber}
               </p>
-              <p className="text-xs text-stone-500">Issued: {formatFullDate(bill.billDate)}</p>
+              <p className="text-xs text-stone-500">
+                {t('invoice.issued')}: {formatFullDate(bill.billDate, language)}
+              </p>
               <div className="mt-2 sm:flex sm:justify-end">
                 <PaymentStatusBadge status={totals.derivedStatus} />
               </div>
@@ -114,10 +108,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
           <div className="grid gap-4 rounded-2xl border border-[#e7dfd1] bg-[#fbfaf7] p-5 sm:grid-cols-2">
             <div className="space-y-1 text-xs text-stone-600">
               <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                Guest Information
+                {t('invoice.guestInfo')}
               </p>
               <p className="text-base font-bold text-[#102820]">{bill.guestName}</p>
-              <p>Mobile: {bill.guestPhone || 'Not Provided'}</p>
+              <p>
+                {t('common.phone')}: {bill.guestPhone || t('common.none')}
+              </p>
               {booking?.bookingCode && (
                 <p>
                   Booking ID: <span className="font-mono font-semibold">{booking.bookingCode}</span>
@@ -126,29 +122,35 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             </div>
             <div className="space-y-1 text-xs text-stone-600 sm:text-right">
               <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                Stay &amp; Room Summary
+                {t('invoice.staySummary')}
               </p>
               <p className="text-base font-bold text-[#102820]">
                 {bill.roomNumber === 'RESTAURANT'
-                  ? 'Restaurant Order'
-                  : `Room #${bill.roomNumber}${booking?.roomCategory ? ` · ${booking.roomCategory}` : ''}`}
+                  ? t('invoice.restaurantBill')
+                  : `${t('common.room')} #${bill.roomNumber}${
+                      booking?.roomCategory
+                        ? ` · ${tRoomCategory(booking.roomCategory, language)}`
+                        : ''
+                    }`}
               </p>
               {booking || (bill.checkInDate && bill.checkOutDate) ? (
                 <p>
-                  {formatFullDate(booking?.checkInDate || bill.checkInDate || '')} →{' '}
-                  {formatFullDate(booking?.checkOutDate || bill.checkOutDate || '')} (
-                  {bill.nights} {bill.nights === 1 ? 'Night' : 'Nights'})
+                  {formatFullDate(booking?.checkInDate || bill.checkInDate || '', language)} →{' '}
+                  {formatFullDate(booking?.checkOutDate || bill.checkOutDate || '', language)} (
+                  {bill.nights} {bill.nights === 1 ? t('common.night') : t('common.nights')})
                 </p>
               ) : (
                 bill.nights > 0 && (
                   <p>
-                    Duration: {bill.nights} {bill.nights === 1 ? 'Night' : 'Nights'}
+                    {bill.nights} {bill.nights === 1 ? t('common.night') : t('common.nights')}
                   </p>
                 )
               )}
               <p>
-                Payment Method:{' '}
-                <strong className="text-[#102820]">{bill.paymentMethod || 'Pay at Property'}</strong>
+                {t('pub.restaurant.paymentMethod')}:{' '}
+                <strong className="text-[#102820]">
+                  {tPaymentMethod(bill.paymentMethod || 'Pay at Property', language)}
+                </strong>
               </p>
             </div>
           </div>
@@ -263,39 +265,39 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
             <div className="space-y-2 rounded-2xl border border-[#e7dfd1] bg-[#faf7f0] p-5 text-xs">
               <div className="flex justify-between text-stone-600">
-                <span>Room Subtotal</span>
+                <span>{t('invoice.roomSubtotal')}</span>
                 <span>{formatINR(totals.roomTotal)}</span>
               </div>
               <div className="flex justify-between text-stone-600">
-                <span>Restaurant Subtotal</span>
+                <span>{t('invoice.restaurantSubtotal')}</span>
                 <span>{formatINR(totals.foodTotal)}</span>
               </div>
               {totals.serviceTotal > 0 && (
                 <div className="flex justify-between text-stone-600">
-                  <span>Additional Services</span>
+                  <span>{t('invoice.additionalServices')}</span>
                   <span>{formatINR(totals.serviceTotal)}</span>
                 </div>
               )}
               {totals.discount > 0 && (
                 <div className="flex justify-between font-semibold text-emerald-800">
-                  <span>Discounts</span>
+                  <span>{t('invoice.discounts')}</span>
                   <span>− {formatINR(totals.discount)}</span>
                 </div>
               )}
               <div className="flex justify-between text-stone-600">
-                <span>Taxes &amp; GST ({bill.taxPercent}%)</span>
+                <span>{t('invoice.taxesGst', { pct: bill.taxPercent })}</span>
                 <span>{formatINR(totals.taxAmount)}</span>
               </div>
               <div className="flex justify-between border-t border-[#ddd4c3] pt-2.5 text-base font-bold text-[#102820]">
-                <span>Grand Total</span>
+                <span>{t('invoice.grandTotal')}</span>
                 <span>{formatINR(totals.grandTotal)}</span>
               </div>
               <div className="flex justify-between text-emerald-800">
-                <span>Amount Paid</span>
+                <span>{t('invoice.amountPaid')}</span>
                 <span className="font-bold">{formatINR(bill.amountPaid)}</span>
               </div>
               <div className="flex justify-between border-t border-[#ddd4c3] pt-2.5 text-base font-black text-[#9b733b]">
-                <span>Balance Due</span>
+                <span>{t('invoice.balanceDue')}</span>
                 <span>{formatINR(totals.balanceDue)}</span>
               </div>
             </div>

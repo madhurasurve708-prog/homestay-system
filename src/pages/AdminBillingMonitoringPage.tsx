@@ -14,6 +14,8 @@ import {
 import { CreateBillModal, type BillTypeOption } from '../components/CreateBillModal';
 import { InvoiceModal } from '../components/InvoiceModal';
 import { PaymentStatusBadge } from '../components/StatusBadge';
+import { tPaymentStatus } from '../i18n/labelHelpers';
+import { useTranslation } from '../i18n/LanguageContext';
 import type {
   Bill,
   Booking,
@@ -54,7 +56,8 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
   settings,
   onUpsertBill,
 }) => {
-  const [activeTab, setActiveTab] = useState<'all' | 'room' | 'restaurant' | 'combined'>('all');
+  const { language, t } = useTranslation();
+  const [activeTab, setActiveTab] = useState<'all' | 'room' | 'restaurant' | 'combined'>('room');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | PaymentStatus>('All');
   const [viewModal, setViewModal] = useState<ViewBillModalData | null>(null);
@@ -173,9 +176,9 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#d5ad67]/40 bg-[#102820] px-6 py-5 text-white">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#e2c283]">
-            Finance &amp; Billing · Room, Food &amp; Combined Folios
+            {t('admin.groups.finance')}
           </p>
-          <h2 className="mt-1 font-display text-3xl">Billing &amp; Payments</h2>
+          <h2 className="mt-1 font-display text-3xl">{t('admin.nav.billing')}</h2>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {onUpsertBill && (
@@ -192,7 +195,7 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
               }
               className="inline-flex items-center gap-2 rounded-xl bg-[#b58b4c] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#a47b3f] cursor-pointer"
             >
-              <Plus className="h-4 w-4" /> Create New Bill
+              <Plus className="h-4 w-4" /> {t('checkout.billingSection.createBill')}
             </button>
           )}
         </div>
@@ -202,16 +205,20 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6dfd2] bg-white p-4 shadow-xs">
         <div className="flex flex-wrap gap-2">
           {[
-            { id: 'all' as const, label: `All Bills (${allBillRows.length})`, icon: FileSpreadsheet },
-            { id: 'room' as const, label: `Room Bills (${roomBills.length})`, icon: BedDouble },
+            { id: 'all' as const, label: `${t('common.all')} (${allBillRows.length})`, icon: FileSpreadsheet },
+            {
+              id: 'room' as const,
+              label: `${t('checkout.billingSection.roomBill')} (${roomBills.length})`,
+              icon: BedDouble,
+            },
             {
               id: 'restaurant' as const,
-              label: `Food Bills (${standaloneFoodBills.length + restaurantRows.length})`,
+              label: `${t('checkout.billingSection.restaurantBill')} (${standaloneFoodBills.length + restaurantRows.length})`,
               icon: UtensilsCrossed,
             },
             {
               id: 'combined' as const,
-              label: `Combined Bills (${combinedRows.length})`,
+              label: `${t('checkout.billingSection.combinedBill')} (${combinedRows.length})`,
               icon: ReceiptIndianRupee,
             },
           ].map((tab) => {
@@ -250,11 +257,11 @@ export const AdminBillingMonitoringPage: React.FC<AdminBillingMonitoringProps> =
             aria-label="Filter bills by payment status"
             className="h-9 rounded-xl border border-stone-200 bg-[#fbfaf7] px-3 text-xs font-semibold outline-none focus:border-[#b58b4c]"
           >
-            <option value="All">All Statuses</option>
-            <option value="Paid">Paid</option>
-            <option value="Partially Paid">Partially Paid</option>
-            <option value="Pending">Pending</option>
-            <option value="Refunded">Refunded</option>
+            <option value="All">{t('common.all')}</option>
+            <option value="Paid">{tPaymentStatus('Paid', language)}</option>
+            <option value="Partially Paid">{tPaymentStatus('Partially Paid', language)}</option>
+            <option value="Pending">{tPaymentStatus('Pending', language)}</option>
+            <option value="Refunded">{tPaymentStatus('Refunded', language)}</option>
           </select>
         </div>
       </div>

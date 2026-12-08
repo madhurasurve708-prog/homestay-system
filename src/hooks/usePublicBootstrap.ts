@@ -20,6 +20,7 @@ export function usePublicBootstrap() {
     settings: state.settings,
     rooms: state.rooms,
     menuItems: state.foodMenu,
+    customPhotoOverrides: state.customPhotoOverrides,
     occupiedSlots,
     loading: false,
     connected: true,

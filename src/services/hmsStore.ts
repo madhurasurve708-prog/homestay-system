@@ -26,7 +26,7 @@ export function loadHmsState(): HmsState {
       parsed.rooms.some((r) => r.roomNumber === 'S1') &&
       parsed.rooms.some((r) => r.roomNumber === 'B1');
 
-    const validFood = Array.isArray(parsed.foodMenu) && parsed.foodMenu.length >= 22;
+    const validFood = Array.isArray(parsed.foodMenu);
 
     const rawBookings = Array.isArray(parsed.bookings) ? parsed.bookings : fallback.bookings;
     const rawBills = Array.isArray(parsed.bills) ? parsed.bills : fallback.bills;

@@ -22,7 +22,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({
   bills,
   onOpenBillingForBooking,
 }) => {
-  const { t } = useTranslation();
+  const { language, t } = useTranslation();
   const today = getTodayISO();
 
   // Pending payments from actual bills
@@ -118,7 +118,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({
             {formatINR(todaysActualRevenue)}
           </p>
           <p className="mt-1 text-xs text-stone-500">
-            Calculated from today&apos;s bills
+            {language === 'mr' ? 'आजच्या बिलांवरून गणना' : "Calculated from today's bills"}
           </p>
         </div>
 
@@ -128,7 +128,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({
             {formatINR(totalSettledRevenue)}
           </p>
           <p className="mt-1 text-xs text-stone-500">
-            Total guest payments collected
+            {language === 'mr' ? 'एकूण जमा झालेले पेमेंट' : 'Total guest payments collected'}
           </p>
         </div>
 
@@ -138,7 +138,9 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({
             {formatINR(totalPendingAmount)}
           </p>
           <p className="mt-1 text-xs text-stone-500">
-            {pendingBills.length} guest bills with balance due
+            {language === 'mr'
+              ? `${pendingBills.length} बिले येणे बाकी`
+              : `${pendingBills.length} guest bills with balance due`}
           </p>
         </div>
 
@@ -226,7 +228,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({
 
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <p className="text-xs text-stone-500">Balance Due</p>
+                      <p className="text-xs text-stone-500">{t('common.balanceDue')}</p>
                       <p className="text-sm font-black text-amber-900">
                         {formatINR(totals.balanceDue)}
                       </p>

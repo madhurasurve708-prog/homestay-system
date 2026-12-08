@@ -11,6 +11,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useHms } from '../context/HmsContext';
+import { tBookingStatus, tRoomCategory, tSource } from '../i18n/labelHelpers';
+import { useTranslation } from '../i18n/LanguageContext';
 import type { Booking, PropertySettings } from '../types/hms';
 import { formatINR, formatShortDate } from '../utils/dateUtils';
 
@@ -54,6 +56,7 @@ export const BookingRequestsPage: React.FC<BookingRequestsPageProps> = ({
   onBack,
 }) => {
   const { updateBookingStatus } = useHms();
+  const { language, t } = useTranslation();
 
   const [search, setSearch] = useState('');
   const [sourceFilter, setSourceFilter] = useState('All');
@@ -184,8 +187,10 @@ export const BookingRequestsPage: React.FC<BookingRequestsPageProps> = ({
             </button>
           )}
           <div>
-            <h2 className="font-display text-2xl font-bold text-[#102820]">All Booking Requests</h2>
-            <p className="text-xs text-stone-500">OTA platforms, direct and walk-in enquiries</p>
+            <h2 className="font-display text-2xl font-bold text-[#102820]">
+              {t('requests.allTitle')}
+            </h2>
+            <p className="text-xs text-stone-500">{t('requests.subtitle')}</p>
           </div>
         </div>
         {/* Status count chips */}
@@ -283,7 +288,7 @@ export const BookingRequestsPage: React.FC<BookingRequestsPageProps> = ({
                   </td>
                   <td className="px-4 py-3">
                     <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${sourceBadge(b.source)}`}>
-                      {b.source === 'Direct' ? 'Direct Website' : b.source}
+                      {tSource(b.source, language)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -292,15 +297,15 @@ export const BookingRequestsPage: React.FC<BookingRequestsPageProps> = ({
                       <p className="text-[10px] text-stone-400">{b.externalReference}</p>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-stone-700">{b.roomCategory}</td>
-                  <td className="px-4 py-3 font-semibold text-[#102820]">{formatShortDate(b.checkInDate)}</td>
-                  <td className="px-4 py-3 font-semibold text-[#102820]">{formatShortDate(b.checkOutDate)}</td>
+                  <td className="px-4 py-3 text-stone-700">{tRoomCategory(b.roomCategory, language)}</td>
+                  <td className="px-4 py-3 font-semibold text-[#102820]">{formatShortDate(b.checkInDate, language)}</td>
+                  <td className="px-4 py-3 font-semibold text-[#102820]">{formatShortDate(b.checkOutDate, language)}</td>
                   <td className="px-4 py-3 text-right font-bold text-[#183a31]">
                     {formatINR(b.totalAmount || b.nightlyRateSnapshot)}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${statusChip(b.status)}`}>
-                      {b.status}
+                      {tBookingStatus(b.status, language)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -310,7 +315,7 @@ export const BookingRequestsPage: React.FC<BookingRequestsPageProps> = ({
                         onClick={() => setSelected(b)}
                         className="rounded-lg border border-stone-300 bg-white px-2.5 py-1 text-[10px] font-bold text-stone-700 hover:bg-stone-50"
                       >
-                        View Details
+                        {t('requests.viewDetails')}
                       </button>
                       {b.status === 'Pending' && (
                         <>
@@ -319,14 +324,14 @@ export const BookingRequestsPage: React.FC<BookingRequestsPageProps> = ({
                             onClick={() => setAcceptTarget(b)}
                             className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-emerald-800"
                           >
-                            Accept
+                            {t('requests.accept')}
                           </button>
                           <button
                             type="button"
                             onClick={() => { setDeclineTarget(b); setDeclineReason(''); }}
                             className="rounded-lg border border-rose-300 px-2.5 py-1 text-[10px] font-bold text-rose-700 hover:bg-rose-50"
                           >
-                            Decline
+                            {t('requests.decline')}
                           </button>
                         </>
                       )}
@@ -335,7 +340,7 @@ export const BookingRequestsPage: React.FC<BookingRequestsPageProps> = ({
                         onClick={() => handleSendMessage(b)}
                         className="rounded-lg border border-[#c9a85c]/40 bg-[#faf4e8] px-2.5 py-1 text-[10px] font-bold text-[#8a652e] hover:bg-[#f0e4c0]"
                       >
-                        Send Message
+                        {t('requests.sendMessage')}
                       </button>
                     </div>
                   </td>

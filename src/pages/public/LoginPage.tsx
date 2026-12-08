@@ -14,13 +14,16 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { LanguageTogglePill } from '../../components/LanguageTogglePill';
 import { useAuth } from '../../context/AuthContext';
 import { DEMO_CREDENTIALS, getRoleDashboardPath } from '../../data/demoCredentials';
 import { PHOTO_ASSETS } from '../../data/photoAssets';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 export const LoginPage: React.FC = () => {
   const { login, user } = useAuth();
   const navigate = useNavigate();
+  const { language, t } = useTranslation();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -49,11 +52,11 @@ export const LoginPage: React.FC = () => {
     setError('');
 
     if (!identifier.trim()) {
-      setError('Please enter your Login ID or username.');
+      setError(t('login.errEmptyId'));
       return;
     }
     if (!password) {
-      setError('Please enter your password.');
+      setError(t('login.errEmptyPw'));
       return;
     }
 
@@ -75,7 +78,6 @@ export const LoginPage: React.FC = () => {
       setCopiedKey(key);
       setTimeout(() => setCopiedKey(null), 1800);
     } catch {
-      // Fallback for non-HTTPS contexts
       setCopiedKey(key);
       setTimeout(() => setCopiedKey(null), 1800);
     }
@@ -93,9 +95,17 @@ export const LoginPage: React.FC = () => {
     return ReceiptIndianRupee;
   };
 
+  const roleLabel = (role: string, fallback: string) => {
+    if (language === 'en') return fallback;
+    if (role === 'admin') return 'अ‍ॅडमिन (मालक / व्यवस्थापक)';
+    if (role === 'kitchen') return 'किचन स्टाफ';
+    if (role === 'checkout') return 'चेक-आऊट / फ्रंट डेस्क स्टाफ';
+    return fallback;
+  };
+
   return (
-    <section className="grid min-h-[780px] bg-[#f4f0e7] lg:grid-cols-[1.05fr_.95fr]">
-      <div className="relative hidden min-h-[780px] overflow-hidden lg:block">
+    <section className="grid min-h-[760px] bg-[#f4f0e7] lg:grid-cols-[1.05fr_.95fr]">
+      <div className="relative hidden min-h-[760px] overflow-hidden lg:block">
         <img
           src={PHOTO_ASSETS['exterior-main']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-1.jpg`}
           alt="Sun Shine Home Stay in Malvan"
@@ -104,41 +114,42 @@ export const LoginPage: React.FC = () => {
         <div className="absolute inset-0 bg-gradient-to-t from-[#0b211d]/92 via-[#0b211d]/40 to-[#0b211d]/20" />
         <div className="absolute bottom-14 left-12 right-12 text-white xl:left-20 xl:right-20">
           <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#e2c283]">
-            Sun Shine Home Stay · Malvan
+            {t('login.brandHeader')}
           </p>
           <h1 className="mt-5 max-w-xl font-display text-5xl leading-tight xl:text-6xl">
-            Hospitality Portal.
+            {t('login.heroTitle')}
           </h1>
           <p className="mt-5 max-w-lg text-sm leading-7 text-white/80">
-            Sign in with your assigned role credentials to access the Admin Command Center, Kitchen Orders Queue, or Checkout &amp; Billing Desk.
+            {t('login.heroDesc')}
           </p>
         </div>
       </div>
 
-      <div className="flex items-center justify-center px-5 py-12 sm:px-10">
+      <div className="flex items-center justify-center px-4 py-10 sm:px-10">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-[490px]"
         >
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#547066] hover:text-[#173a32]"
-          >
-            <ArrowLeft className="h-4 w-4" /> Back to website
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#547066] hover:text-[#173a32]"
+            >
+              <ArrowLeft className="h-4 w-4" /> {t('login.backToSite')}
+            </Link>
+            <LanguageTogglePill />
+          </div>
 
           <p className="mt-7 text-xs font-bold uppercase tracking-[0.25em] text-[#ae8748]">
-            Role-Based Portal
+            {t('login.eyebrow')}
           </p>
-          <h2 className="mt-2 font-display text-4xl text-[#18312d]">Sign In</h2>
-          <p className="mt-2 text-sm leading-6 text-stone-600">
-            You will be redirected automatically to your role’s dedicated dashboard.
-          </p>
+          <h2 className="mt-2 font-display text-4xl text-[#18312d]">{t('login.title')}</h2>
+          <p className="mt-2 text-sm leading-6 text-stone-600">{t('login.subtitle')}</p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <label className="block text-xs font-bold uppercase tracking-wider text-[#42564d]">
-              Login ID / Username
+              {t('login.loginIdLabel')}
               <span className="relative mt-2 block">
                 <UserRound className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9a9b8c]" />
                 <input
@@ -150,13 +161,13 @@ export const LoginPage: React.FC = () => {
                     setError('');
                   }}
                   className="h-12 w-full rounded-xl border border-[#e1dacd] bg-white pl-11 pr-4 text-sm font-normal text-[#24352f] outline-none transition focus:border-[#b18a4d] focus:ring-4 focus:ring-[#b18a4d]/10"
-                  placeholder="Enter Login ID (e.g. admin, kitchen01, checkout01)"
+                  placeholder={t('login.loginIdPlaceholder')}
                 />
               </span>
             </label>
 
             <label className="block text-xs font-bold uppercase tracking-wider text-[#42564d]">
-              Password
+              {t('login.passwordLabel')}
               <span className="relative mt-2 block">
                 <KeyRound className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9a9b8c]" />
                 <input
@@ -169,7 +180,7 @@ export const LoginPage: React.FC = () => {
                     setError('');
                   }}
                   className="h-12 w-full rounded-xl border border-[#e1dacd] bg-white pl-11 pr-12 text-sm font-normal text-[#24352f] outline-none transition focus:border-[#b18a4d] focus:ring-4 focus:ring-[#b18a4d]/10"
-                  placeholder="Enter password"
+                  placeholder={t('login.passwordPlaceholder')}
                 />
                 <button
                   type="button"
@@ -190,7 +201,7 @@ export const LoginPage: React.FC = () => {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="h-4 w-4 accent-[#183a31]"
                 />
-                Remember me on this browser
+                {t('login.rememberMe')}
               </label>
             </div>
 
@@ -212,7 +223,7 @@ export const LoginPage: React.FC = () => {
               type="submit"
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#b58b4c] px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#b58b4c]/15 transition hover:bg-[#a47b3f]"
             >
-              Login to Dashboard
+              {t('login.loginBtn')}
             </button>
           </form>
 
@@ -220,10 +231,10 @@ export const LoginPage: React.FC = () => {
           <div className="mt-8 rounded-2xl border border-[#dfd5c4] bg-white/85 p-5 shadow-xs">
             <div className="flex items-center justify-between gap-2 border-b border-[#eee8dc] pb-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#183a31]">
-                Demo Login Credentials
+                {t('login.demoTitle')}
               </p>
               <span className="inline-flex items-center gap-1 rounded-full bg-[#f3efe6] px-2.5 py-0.5 text-[10px] font-semibold text-[#8c6b3b]">
-                <Info className="h-3 w-3" /> Frontend Demo
+                <Info className="h-3 w-3" /> {t('login.demoBadge')}
               </span>
             </div>
 
@@ -235,17 +246,17 @@ export const LoginPage: React.FC = () => {
                     key={cred.role}
                     className="rounded-xl border border-[#ebe4d7] bg-[#faf8f3] p-3 text-xs"
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-bold text-[#18362e]">
                         <Icon className="h-3.5 w-3.5 text-[#b58b4c]" />
-                        {cred.label}
+                        {roleLabel(cred.role, cred.label)}
                       </span>
                       <button
                         type="button"
                         onClick={() => fillCredential(cred.username, cred.password)}
                         className="rounded-lg border border-[#d6cbb7] bg-white px-2.5 py-1 text-[10px] font-bold text-[#183a31] hover:border-[#b58b4c]"
                       >
-                        Use Credentials
+                        {t('login.useCredentials')}
                       </button>
                     </div>
 
@@ -290,9 +301,7 @@ export const LoginPage: React.FC = () => {
               })}
             </div>
 
-            <p className="mt-3 text-[10px] leading-4 text-stone-500">
-              Demonstration mode only: accounts and session state are stored locally in your browser (`localStorage`). Not intended as production server security.
-            </p>
+            <p className="mt-3 text-[10px] leading-4 text-stone-500">{t('login.demoFooter')}</p>
           </div>
         </motion.div>
       </div>

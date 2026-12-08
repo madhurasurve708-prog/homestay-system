@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { KeyRound, ShieldAlert, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { useHms } from '../context/HmsContext';
+import { useTranslation } from '../i18n/LanguageContext';
 import type { AuditLogItem, StaffAccount } from '../types/hms';
 
 interface AdminStaffSectionProps {
@@ -10,6 +11,7 @@ interface AdminStaffSectionProps {
 
 export const AdminStaffSection: React.FC<AdminStaffSectionProps> = ({ users, auditLogs }) => {
   const { createDemoStaffAccount, resetDemoStaffPassword, toggleStaffActive } = useHms();
+  const { language, t } = useTranslation();
 
   const [name, setName] = useState('');
   const [role, setRole] = useState<'kitchen' | 'checkout'>('kitchen');
@@ -58,14 +60,18 @@ export const AdminStaffSection: React.FC<AdminStaffSectionProps> = ({ users, aud
         >
           <div className="flex items-center gap-2 border-b border-[#f0eae0] pb-3">
             <UserPlus className="h-5 w-5 text-[#b58b4c]" />
-            <h3 className="font-display text-2xl text-[#18362e]">Add Demo Staff Account</h3>
+            <h3 className="font-display text-2xl text-[#18362e]">
+              {language === 'mr' ? 'नवीन डेमो स्टाफ खाते तयार करा' : 'Add Demo Staff Account'}
+            </h3>
           </div>
           <p className="text-xs text-stone-500">
-            Creates an additional browser-local demo staff login stored in `localStorage`.
+            {language === 'mr'
+              ? 'ब्राउझरच्या localStorage मध्ये नवीन स्टाफ लॉगिन खाते तयार करते.'
+              : 'Creates an additional browser-local demo staff login stored in localStorage.'}
           </p>
 
           <label className="block text-xs font-bold text-stone-700">
-            Staff Full Name *
+            {t('common.name')} *
             <input
               required
               value={name}
@@ -138,7 +144,9 @@ export const AdminStaffSection: React.FC<AdminStaffSectionProps> = ({ users, aud
         </form>
 
         <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
-          <h3 className="font-display text-2xl text-[#18362e]">Staff Accounts ({users.length})</h3>
+          <h3 className="font-display text-2xl text-[#18362e]">
+            {t('admin.nav.staff')} ({users.length})
+          </h3>
           <div className="mt-4 divide-y divide-stone-100">
             {users.map((u) => {
               const isCore = ['admin', 'kitchen01', 'checkout01'].includes(u.username);
@@ -199,7 +207,9 @@ export const AdminStaffSection: React.FC<AdminStaffSectionProps> = ({ users, aud
       <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
         <div className="flex items-center gap-2 border-b border-[#f0eae0] pb-3">
           <ShieldAlert className="h-5 w-5 text-[#b58b4c]" />
-          <h3 className="font-display text-2xl text-[#18362e]">Activity Log (Demo State)</h3>
+          <h3 className="font-display text-2xl text-[#18362e]">
+            {t('admin.overview.staffActivityLog')}
+          </h3>
         </div>
         <div className="mt-4 max-h-96 overflow-y-auto">
           <table className="w-full border-collapse text-left text-xs">

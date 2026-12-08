@@ -19,7 +19,9 @@ import {
   Wind,
 } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
+import { resolveFoodPhotoUrl, resolveRoomPhotoUrl } from '../../data/photoAssets';
 import { usePublicBootstrap } from '../../hooks/usePublicBootstrap';
+import { tDishName, tFoodCategory } from '../../i18n/labelHelpers';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { PHOTO_ASSETS } from '../../data/photoAssets';
 import { formatINR } from '../../utils/dateUtils';
@@ -30,7 +32,7 @@ const reveal = {
 };
 
 export const PublicHomePage: React.FC = () => {
-  const { rooms, menuItems, settings } = usePublicBootstrap();
+  const { rooms, menuItems, settings, customPhotoOverrides } = usePublicBootstrap();
   const { language, t } = useTranslation();
 
   const standardRooms = rooms.filter((r) =>
@@ -39,6 +41,13 @@ export const PublicHomePage: React.FC = () => {
   const deluxeRooms = rooms.filter((r) =>
     r.categoryGroup ? r.categoryGroup === 'Deluxe' : r.roomNumber.startsWith('B')
   );
+
+  const standardPreviewPhoto =
+    (standardRooms[0] && resolveRoomPhotoUrl(standardRooms[0], customPhotoOverrides)) ||
+    '/images/verified/photo-2.jpg';
+  const deluxePreviewPhoto =
+    (deluxeRooms[0] && resolveRoomPhotoUrl(deluxeRooms[0], customPhotoOverrides)) ||
+    '/images/verified/photo-3.jpeg';
 
   const standardRate = standardRooms.length
     ? Math.min(...standardRooms.map((r) => r.sampleRatePerNight))
@@ -115,7 +124,7 @@ export const PublicHomePage: React.FC = () => {
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(8,24,20,0.90)_0%,rgba(8,24,20,0.62)_50%,rgba(8,24,20,0.18)_100%)]" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#081812]/80 via-transparent to-[#081812]/25" />
 
-        <div className="relative mx-auto flex min-h-[760px] max-w-[1440px] items-center px-5 pb-36 pt-32 sm:min-h-[840px] lg:px-12">
+        <div className="relative mx-auto flex min-h-[760px] max-w-[1440px] items-center px-5 pb-64 pt-28 sm:min-h-[840px] sm:pb-52 lg:px-12 lg:pb-40 lg:pt-32">
           <motion.div
             initial="hidden"
             animate="visible"
@@ -204,18 +213,22 @@ export const PublicHomePage: React.FC = () => {
               <MapPin className="h-5 w-5 shrink-0 text-[#a88045]" />
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                  Malvan, 416606
+                  {language === 'mr' ? 'मालवण, ४१६६०६' : 'Malvan, 416606'}
                 </p>
-                <p className="text-xs font-bold text-[#102820]">Location</p>
+                <p className="text-xs font-bold text-[#102820]">
+                  {language === 'mr' ? 'ठिकाण' : 'Location'}
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               <MapPin className="h-5 w-5 shrink-0 text-[#a88045]" />
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
-                  Nearby Landmark
+                  {language === 'mr' ? 'जवळचे आकर्षण' : 'Nearby Landmark'}
                 </p>
-                <p className="text-xs font-bold text-[#102820]">Near Rock Garden</p>
+                <p className="text-xs font-bold text-[#102820]">
+                  {language === 'mr' ? 'रॉक गार्डनजवळ' : 'Near Rock Garden'}
+                </p>
               </div>
             </div>
           </div>
@@ -326,7 +339,7 @@ export const PublicHomePage: React.FC = () => {
                 slug: 'Standard' as const,
                 description: t('pub.home.stdDesc'),
                 rate: standardRate,
-                image: PHOTO_ASSETS['standard-cottage']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-2.jpg`,
+                image: standardPreviewPhoto,
                 tag:
                   language === 'mr'
                     ? `${standardRooms.length} स्टँडर्ड रूम्स · कमाल ५ पाहुणे (S1)`
@@ -342,7 +355,7 @@ export const PublicHomePage: React.FC = () => {
                 slug: 'Deluxe' as const,
                 description: t('pub.home.dlxDesc'),
                 rate: deluxeRate,
-                image: PHOTO_ASSETS['deluxe-room-1']?.url ?? `${import.meta.env.BASE_URL}images/verified/photo-3.jpeg`,
+                image: deluxePreviewPhoto,
                 tag:
                   language === 'mr'
                     ? `${deluxeRooms.length} डीलक्स रूम्स · स्प्लिट एसी व बाल्कनी`
@@ -461,26 +474,41 @@ export const PublicHomePage: React.FC = () => {
           </div>
 
           <div className="grid gap-3.5 sm:grid-cols-2">
-            {foodHighlights.map((dish) => (
-              <Link
-                key={dish.id}
-                to="/restaurant"
-                className="group flex items-center justify-between gap-3 rounded-2xl border border-[#e7e0d4] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#c3a36d] hover:shadow-md"
-              >
-                <div>
-                  <span className="inline-block rounded-full bg-[#f3efe6] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#7f6339]">
-                    {dish.category}
+            {foodHighlights.map((dish) => {
+              const dishPhoto = resolveFoodPhotoUrl(dish, customPhotoOverrides);
+              return (
+                <Link
+                  key={dish.id}
+                  to="/restaurant"
+                  className="group flex items-center justify-between gap-3 rounded-2xl border border-[#e7e0d4] bg-white p-3.5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#c3a36d] hover:shadow-md"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {dishPhoto && (
+                      <img
+                        src={dishPhoto}
+                        alt={tDishName(dish, language)}
+                        loading="lazy"
+                        className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <span className="inline-block rounded-full bg-[#f3efe6] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#7f6339]">
+                        {tFoodCategory(dish.category, language)}
+                      </span>
+                      <h3 className="mt-1 truncate font-display text-lg font-bold text-[#18362e] group-hover:text-[#9c7842]">
+                        {tDishName(dish, language)}
+                      </h3>
+                      {language === 'en' && dish.nameMr && (
+                        <p className="text-[11px] text-stone-500">{dish.nameMr}</p>
+                      )}
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-base font-bold text-[#9b763f]">
+                    {formatINR(dish.samplePrice)}
                   </span>
-                  <h3 className="mt-2 font-display text-xl text-[#18362e] group-hover:text-[#9c7842]">
-                    {dish.name}
-                  </h3>
-                  {dish.nameMr && <p className="text-xs text-stone-500">{dish.nameMr}</p>}
-                </div>
-                <span className="shrink-0 text-base font-bold text-[#9b763f]">
-                  {formatINR(dish.samplePrice)}
-                </span>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>

@@ -7,6 +7,7 @@ import { NewBookingModal } from '../components/NewBookingModal';
 import { useAuth } from '../context/AuthContext';
 import { useHms } from '../context/HmsContext';
 import { useDashboardHistory } from '../hooks/useDashboardHistory';
+import { useTranslation } from '../i18n/LanguageContext';
 import type { NewBookingInput } from '../hooks/useHmsState';
 import type { AuthUser } from '../services/authService';
 import type { NavSection } from '../types/hms';
@@ -59,17 +60,17 @@ interface AdminAppProps {
 const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const { t } = useTranslation();
   const {
     state,
     updateRoomStatus,
     updateRoomRate,
+    updateRoomDetails,
     reconfigureRoomCategories,
     createBooking,
     updateBookingStatus,
     updateBookingDetails,
     deleteBooking,
-    toggleFoodAvailability,
-    upsertFoodMenuItem,
     upsertBill,
     markNotificationRead,
     markAllNotificationsRead,
@@ -339,6 +340,8 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
             customPhotoOverrides={customPhotoOverrides}
             onUpdateStatus={updateRoomStatus}
             onUpdateRate={updateRoomRate}
+            onUpdateRoomDetails={updateRoomDetails}
+            onSetPhotoOverride={setPhotoOverride}
             onOpenNewBooking={(roomNum) => openNewBookingModal(roomNum)}
             onConfigureAllocation={async (s, d) => reconfigureRoomCategories(s, d)}
           />
@@ -359,14 +362,7 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
         )}
 
         {activeSection === 'restaurant' && (
-          <AdminMenuManagementPage
-            foodMenu={foodMenu}
-            onUpsertMenuItem={(item) => {
-              upsertFoodMenuItem(item);
-              setToast(`Updated menu item "${item.name}".`);
-            }}
-            onToggleAvailability={(id) => toggleFoodAvailability(id)}
-          />
+          <AdminMenuManagementPage onStatusToast={(msg) => setToast(msg)} />
         )}
 
         {activeSection === 'restaurantOrders' && (
@@ -407,19 +403,17 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
               <div>
                 <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-[#102820]">
-                  <Bell className="h-5 w-5 text-[#9b763f]" /> Notification Center (
-                  {notifications.length})
+                  <Bell className="h-5 w-5 text-[#9b763f]" />{' '}
+                  {t('notifications.centerTitle', { count: notifications.length })}
                 </h2>
-                <p className="text-xs text-stone-500">
-                  Booking alerts, kitchen readiness &amp; checkout updates across all portals
-                </p>
+                <p className="text-xs text-stone-500">{t('notifications.centerSub')}</p>
               </div>
               <button
                 type="button"
                 onClick={() => markAllNotificationsRead('all')}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#102820] px-4 py-2 text-xs font-bold text-[#e2c283]"
               >
-                <CheckCheck className="h-4 w-4" /> Mark All Read
+                <CheckCheck className="h-4 w-4" /> {t('notifications.markAllRead')}
               </button>
             </div>
             <div className="divide-y divide-stone-100">
@@ -448,13 +442,13 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
                       onClick={() => markNotificationRead(n.id)}
                       className="rounded-lg border border-stone-200 px-3 py-1 font-bold text-[#183a31]"
                     >
-                      Mark Read
+                      {t('notifications.markRead')}
                     </button>
                   )}
                 </div>
               ))}
               {notifications.length === 0 && (
-                <p className="py-8 text-center text-xs text-stone-500">No notifications yet.</p>
+                <p className="py-8 text-center text-xs text-stone-500">{t('notifications.empty')}</p>
               )}
             </div>
           </section>
@@ -475,22 +469,20 @@ const AdminApp: React.FC<AdminAppProps> = ({ user }) => {
 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-300 bg-amber-50 p-5">
               <div>
-                <p className="text-sm font-bold text-amber-950">Reset Demo State</p>
-                <p className="text-xs text-amber-800">
-                  Restore initial 9 rooms, 22 menu items, and realistic demo bookings/orders.
-                </p>
+                <p className="text-sm font-bold text-amber-950">{t('common.resetData')}</p>
+                <p className="text-xs text-amber-800">{t('settings.bannerMsg')}</p>
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  if (window.confirm('Reset all localStorage demo data to initial sample state?')) {
+                  if (window.confirm(`${t('common.resetData')}?`)) {
                     resetAllDemoData();
-                    setToast('Demo data restored.');
+                    setToast(t('common.saved'));
                   }
                 }}
                 className="inline-flex items-center gap-2 rounded-xl bg-amber-800 px-4 py-2.5 text-xs font-bold text-white hover:bg-amber-900"
               >
-                <RotateCcw className="h-4 w-4" /> Reset Demo Data
+                <RotateCcw className="h-4 w-4" /> {t('common.resetData')}
               </button>
             </div>
           </div>

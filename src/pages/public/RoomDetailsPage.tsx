@@ -12,14 +12,15 @@ import {
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AMENITY_MR, ROOM_DESC_MR } from '../../data/bilingualPublicCopy';
-import { PHOTO_ASSETS } from '../../data/photoAssets';
+import { PHOTO_ASSETS, resolveRoomPhotoUrl } from '../../data/photoAssets';
 import { usePublicBootstrap } from '../../hooks/usePublicBootstrap';
+import { tRoomCategory, tRoomName } from '../../i18n/labelHelpers';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { formatINR } from '../../utils/dateUtils';
 
 export const RoomDetailsPage: React.FC = () => {
   const { roomNumber } = useParams<{ roomNumber: string }>();
-  const { rooms, settings } = usePublicBootstrap();
+  const { rooms, settings, customPhotoOverrides } = usePublicBootstrap();
   const { language, t } = useTranslation();
 
   const room = useMemo(
@@ -30,11 +31,31 @@ export const RoomDetailsPage: React.FC = () => {
   );
 
   const galleryPhotos = useMemo(() => {
-    const ids = room?.photoIds?.length ? room.photoIds : [room?.photoId || 'standard-cottage'];
-    return ids
-      .map((id) => PHOTO_ASSETS[id])
-      .filter((a): a is NonNullable<typeof a> => Boolean(a && a.url));
-  }, [room]);
+    if (!room) return [];
+    const primaryUrl = resolveRoomPhotoUrl(room, customPhotoOverrides);
+    const list: { id: string; url: string; label: string; caption: string }[] = [];
+    if (primaryUrl) {
+      list.push({
+        id: `room-${room.roomNumber}`,
+        url: primaryUrl,
+        label: room.name,
+        caption: room.description || room.name,
+      });
+    }
+    const ids = room.photoIds?.length ? room.photoIds : [room.photoId || 'standard-cottage'];
+    for (const id of ids) {
+      const asset = PHOTO_ASSETS[id];
+      if (asset?.url && asset.url !== primaryUrl) {
+        list.push({
+          id: asset.id,
+          url: asset.url,
+          label: asset.label,
+          caption: asset.caption,
+        });
+      }
+    }
+    return list;
+  }, [room, customPhotoOverrides]);
 
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
 
@@ -71,7 +92,9 @@ export const RoomDetailsPage: React.FC = () => {
                 {room.roomNumber} ·{' '}
                 {isDeluxe ? t('pub.booking.deluxeRoom') : t('pub.booking.standardRoom')}
               </span>
-              <h1 className="mt-3 font-display text-4xl sm:text-6xl">{room.name}</h1>
+              <h1 className="mt-3 font-display text-4xl sm:text-6xl">
+                {tRoomName(room, language)}
+              </h1>
               <p className="mt-2 flex items-center gap-2 text-xs text-white/75">
                 <MapPin className="h-4 w-4 text-[#ddb975]" /> {t('pub.home.locationLine')}
               </p>
@@ -147,7 +170,9 @@ export const RoomDetailsPage: React.FC = () => {
                   <p className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
                     {t('pub.rooms.categoryLabel')}
                   </p>
-                  <p className="text-sm font-bold text-[#18362e]">{room.roomType}</p>
+                  <p className="text-sm font-bold text-[#18362e]">
+                    {tRoomCategory(room.roomType, language)}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-3">

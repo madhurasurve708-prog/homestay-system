@@ -307,10 +307,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       <section className="rounded-2xl border-2 border-stone-200 bg-white p-6 shadow-sm space-y-4">
         <div>
           <h3 className="font-display text-xl font-bold text-stone-900">
-            Hotel Photographs (Verified Public Photos)
+            {language === 'mr'
+              ? 'हॉटेल छायाचित्रे (पडताळलेले फोटो)'
+              : 'Hotel Photographs (Verified Public Photos)'}
           </h3>
           <p className="text-xs sm:text-sm text-stone-600">
-            Verified public listing photographs of Sun Shine Home Stay, Malvan.
+            {language === 'mr'
+              ? 'सन शाईन होम स्टे, मालवणची अधिकृत छायाचित्रे.'
+              : 'Verified public listing photographs of Sun Shine Home Stay, Malvan.'}
           </p>
         </div>
 

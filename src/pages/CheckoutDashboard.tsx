@@ -23,20 +23,14 @@ import {
   Sparkles,
   UserCircle2,
   Users,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { CreateBillModal, type BillTypeOption } from '../components/CreateBillModal';
+import { IncomingBookingRequests } from '../components/IncomingBookingRequests';
 import { InvoiceModal } from '../components/InvoiceModal';
+import { LanguageTogglePill } from '../components/LanguageTogglePill';
 import { NewBookingModal } from '../components/NewBookingModal';
 import { NotificationBell } from '../components/NotificationBell';
 import { ExitConfirmationModal } from '../components/ExitConfirmationModal';
@@ -44,7 +38,18 @@ import { BookingStatusBadge, PaymentStatusBadge } from '../components/StatusBadg
 import { useAuth } from '../context/AuthContext';
 import { useHms } from '../context/HmsContext';
 import { useDashboardHistory } from '../hooks/useDashboardHistory';
+import { resolveFoodPhotoUrl } from '../data/photoAssets';
 import type { NewBookingInput } from '../hooks/useHmsState';
+import {
+  tBookingStatus,
+  tDishName,
+  tOrderType,
+  tPaymentMethod,
+  tRoomCategory,
+  tRoomStatus,
+  tSource,
+} from '../i18n/labelHelpers';
+import { useTranslation } from '../i18n/LanguageContext';
 import type { AuthUser } from '../services/authService';
 import type {
   Bill,
@@ -55,10 +60,9 @@ import type {
   PaymentMethod,
 } from '../types/hms';
 import { calculateBillTotals } from '../utils/billingUtils';
-import { formatFullDate, formatINR, getTodayISO } from '../utils/dateUtils';
-import { CheckoutHistorySection } from './CheckoutHistorySection';
-import { IncomingBookingRequests } from '../components/IncomingBookingRequests';
+import { formatFullDate, formatINR, formatShortDate, getTodayISO } from '../utils/dateUtils';
 import { BookingRequestsPage } from './BookingRequestsPage';
+import { CheckoutHistorySection } from './CheckoutHistorySection';
 
 interface CheckoutDashboardProps {
   user: AuthUser;
@@ -99,25 +103,6 @@ const VALID_CHECKOUT_SECTIONS: readonly CheckoutNav[] = [
   'profile',
 ];
 
-const CHECKOUT_STEPS = [
-  { num: 1, label: 'Find Guest' },
-  { num: 2, label: 'Stay Details' },
-  { num: 3, label: 'Charges & Food' },
-  { num: 4, label: 'Combined Bill' },
-  { num: 5, label: 'Record Payment' },
-  { num: 6, label: 'Complete Checkout' },
-];
-
-const DEFAULT_CHECKLIST = [
-  { id: 'keys', label: 'Room & courtyard keys collected from guest' },
-  { id: 'appliances', label: 'AC, LED TV, geyser & lights switched off' },
-  { id: 'inspection', label: 'Room linens & bathroom inspected' },
-  { id: 'foodSettled', label: 'All restaurant orders verified & linked' },
-  { id: 'billReviewed', label: 'Combined folio totals & GST reviewed' },
-  { id: 'paymentLogged', label: 'Payment recorded or balance confirmation signed' },
-  { id: 'feedbackAsked', label: 'Guest departure verified cleanly' },
-];
-
 const PAYMENT_METHODS: PaymentMethod[] = [
   'Cash',
   'UPI',
@@ -139,10 +124,21 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
     completeCheckout,
     markNotificationRead,
   } = useHms();
+  const { language, t } = useTranslation();
 
   const today = getTodayISO();
-  const { bookings, bills, foodMenu, foodOrders, payments, checkoutHistory, rooms, settings, notifications } =
-    state;
+  const {
+    bookings,
+    bills,
+    foodMenu,
+    foodOrders,
+    payments,
+    checkoutHistory,
+    rooms,
+    settings,
+    notifications,
+    customPhotoOverrides,
+  } = state;
 
   const {
     activeSection: nav,
@@ -217,35 +213,71 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
 
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  const checkoutSteps =
+    language === 'mr'
+      ? [
+          { num: 1, label: 'पाहुणे शोधा' },
+          { num: 2, label: 'मुक्काम माहिती' },
+          { num: 3, label: 'शुल्क व जेवण' },
+          { num: 4, label: 'एकत्रित बिल' },
+          { num: 5, label: 'पेमेंट नोंदवा' },
+          { num: 6, label: 'चेक-आऊट पूर्ण' },
+        ]
+      : [
+          { num: 1, label: 'Find Guest' },
+          { num: 2, label: 'Stay Details' },
+          { num: 3, label: 'Charges & Food' },
+          { num: 4, label: 'Combined Bill' },
+          { num: 5, label: 'Record Payment' },
+          { num: 6, label: 'Complete Checkout' },
+        ];
+
+  const defaultChecklist =
+    language === 'mr'
+      ? [
+          { id: 'keys', label: 'रूम व आवाराची चावी परत घेतली' },
+          { id: 'appliances', label: 'एसी, एलईडी टीव्ही, गिझर व दिवे बंद तपासले' },
+          { id: 'inspection', label: 'रूम व बाथरूम तपासणी पूर्ण' },
+          { id: 'foodSettled', label: 'रेस्टॉरंट ऑर्डर्स तपासून बिलात जोडल्या' },
+          { id: 'billReviewed', label: 'एकत्रित बिल व जीएसटी पाहिले' },
+          { id: 'paymentLogged', label: 'पेमेंट नोंदवले किंवा बाकी पुष्टी घेतली' },
+          { id: 'feedbackAsked', label: 'पाहुण्यांचे निरोप अभिप्राय घेतले' },
+        ]
+      : [
+          { id: 'keys', label: 'Room & courtyard keys collected from guest' },
+          { id: 'appliances', label: 'AC, LED TV, geyser & lights switched off' },
+          { id: 'inspection', label: 'Room linens & bathroom inspected' },
+          { id: 'foodSettled', label: 'All restaurant orders verified & linked' },
+          { id: 'billReviewed', label: 'Combined folio totals & GST reviewed' },
+          { id: 'paymentLogged', label: 'Payment recorded or balance confirmation signed' },
+          { id: 'feedbackAsked', label: 'Guest departure verified cleanly' },
+        ];
+
   const sidebarGroups: {
     heading: string;
     items: { id: CheckoutNav; label: string; icon: React.FC<{ className?: string }> }[];
   }[] = [
     {
-      heading: 'MAIN',
+      heading: t('checkout.groups.main'),
+      items: [{ id: 'overview', label: t('checkout.nav.overview'), icon: LayoutDashboard }],
+    },
+    {
+      heading: t('checkout.groups.guestMgmt'),
       items: [
-        { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+        { id: 'guestRecords', label: t('checkout.nav.guestRecords'), icon: Users },
+        { id: 'checkin', label: t('checkout.nav.checkin'), icon: LogIn },
+        { id: 'checkout', label: t('checkout.nav.checkout'), icon: ClipboardCheck },
       ],
     },
     {
-      heading: 'GUEST MANAGEMENT',
-      items: [
-        { id: 'guestRecords', label: 'Guest Records', icon: Users },
-        { id: 'checkin', label: 'Check-in', icon: LogIn },
-        { id: 'checkout', label: 'Check-out', icon: ClipboardCheck },
-      ],
+      heading: t('checkout.groups.billing'),
+      items: [{ id: 'billing', label: t('checkout.nav.billing'), icon: ReceiptIndianRupee }],
     },
     {
-      heading: 'BILLING',
+      heading: t('checkout.groups.other'),
       items: [
-        { id: 'billing', label: 'Billing & Payments', icon: ReceiptIndianRupee },
-      ],
-    },
-    {
-      heading: 'OTHER',
-      items: [
-        { id: 'notifications', label: 'Notifications', icon: Bell },
-        { id: 'profile', label: 'Profile', icon: UserCircle2 },
+        { id: 'notifications', label: t('checkout.nav.notifications'), icon: Bell },
+        { id: 'profile', label: t('checkout.nav.profile'), icon: UserCircle2 },
       ],
     },
   ];
@@ -260,6 +292,15 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
       ),
     [bookings]
   );
+  const todaysCheckIns = useMemo(
+    () =>
+      bookings.filter(
+        (b) =>
+          (b.status === 'Pending' || b.status === 'Accepted' || b.status === 'Confirmed') &&
+          b.checkInDate <= today
+      ),
+    [bookings, today]
+  );
   const activeStays = useMemo(
     () => bookings.filter((b) => b.status === 'Checked-in'),
     [bookings]
@@ -268,9 +309,16 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
     () => bookings.filter((b) => b.status === 'Checked-in' && b.checkOutDate === today),
     [bookings, today]
   );
-  const pendingBillsCount = useMemo(
-    () => bills.filter((b) => calculateBillTotals(b).balanceDue > 0).length,
+  const pendingPaymentBills = useMemo(
+    () =>
+      bills
+        .map((bill) => ({ bill, totals: calculateBillTotals(bill) }))
+        .filter(({ totals }) => totals.balanceDue > 0),
     [bills]
+  );
+  const pendingPaymentsAmount = useMemo(
+    () => pendingPaymentBills.reduce((sum, x) => sum + x.totals.balanceDue, 0),
+    [pendingPaymentBills]
   );
   const todayCollection = useMemo(
     () =>
@@ -278,19 +326,6 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
         .filter((p) => p.status !== 'Refunded' && p.createdAt.slice(0, 10) === today)
         .reduce((sum, p) => sum + p.amount, 0),
     [payments, today]
-  );
-  const collectionChartData = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const p of payments) {
-      if (p.status === 'Refunded') continue;
-      map.set(p.method, (map.get(p.method) || 0) + p.amount);
-    }
-    return Array.from(map.entries()).map(([method, amount]) => ({ method, amount }));
-  }, [payments]);
-
-  const unbilledOrders = useMemo(
-    () => foodOrders.filter((o) => !o.addedToRoomBill && !o.billId && o.status !== 'Cancelled'),
-    [foodOrders]
   );
 
   // Active booking inside 6-step Checkout
@@ -342,7 +377,10 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
     });
     setFeedback({
       type: 'ok',
-      text: `Checked in ${target.guest.fullName} into Room #${target.roomNumber} (${idType} verified).`,
+      text:
+        language === 'mr'
+          ? `${target.guest.fullName} यांना रूम #${target.roomNumber} मध्ये चेक-इन केले (${idType} पडताळणी).`
+          : `Checked in ${target.guest.fullName} into Room #${target.roomNumber} (${idType} verified).`,
     });
     setIdLastFour('');
     setVehicleNum('');
@@ -354,7 +392,10 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
     if (order.paymentStatus === 'Paid') {
       setFeedback({
         type: 'err',
-        text: `Order ${order.orderCode} is already paid (${order.paymentMethod}) and blocked from duplicate billing.`,
+        text:
+          language === 'mr'
+            ? `ऑर्डर ${order.orderCode} आधीच पूर्ण जमा आहे.`
+            : `Order ${order.orderCode} is already paid (${order.paymentMethod}) and blocked from duplicate billing.`,
       });
       return;
     }
@@ -362,7 +403,10 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
       combineOrderIntoRoomBill(order.id, activeBooking.id);
       setFeedback({
         type: 'ok',
-        text: `Linked order ${order.orderCode} (${formatINR(order.totalAmount)}) into Room #${activeBooking.roomNumber} bill.`,
+        text:
+          language === 'mr'
+            ? `ऑर्डर ${order.orderCode} (${formatINR(order.totalAmount)}) रूम #${activeBooking.roomNumber} बिलात जोडली.`
+            : `Linked order ${order.orderCode} (${formatINR(order.totalAmount)}) into Room #${activeBooking.roomNumber} bill.`,
       });
     } catch (err) {
       setFeedback({
@@ -377,7 +421,13 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
     if (!activeBill) return;
     const amt = Number(extraServiceAmt);
     if (!extraServiceDesc.trim() || !Number.isFinite(amt) || amt <= 0) {
-      setFeedback({ type: 'err', text: 'Enter service description and positive amount.' });
+      setFeedback({
+        type: 'err',
+        text:
+          language === 'mr'
+            ? 'सेवेचे नाव आणि वैध रक्कम प्रविष्ट करा.'
+            : 'Enter service description and positive amount.',
+      });
       return;
     }
     upsertBill({
@@ -393,9 +443,16 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
         },
       ],
     });
+    const addedDesc = extraServiceDesc.trim();
     setExtraServiceDesc('');
     setExtraServiceAmt('');
-    setFeedback({ type: 'ok', text: `Added ${extraServiceDesc.trim()} to combined folio.` });
+    setFeedback({
+      type: 'ok',
+      text:
+        language === 'mr'
+          ? `${addedDesc} बिलात जोडले.`
+          : `Added ${addedDesc} to combined folio.`,
+    });
   };
 
   const handleApplyDiscount = () => {
@@ -404,12 +461,21 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
     if (!Number.isFinite(raw) || raw < 0 || raw > activeTotals.subtotal) {
       setFeedback({
         type: 'err',
-        text: `Discount must be between ₹0 and ${formatINR(activeTotals.subtotal)}.`,
+        text:
+          language === 'mr'
+            ? `सवलत ₹० ते ${formatINR(activeTotals.subtotal)} दरम्यान असावी.`
+            : `Discount must be between ₹0 and ${formatINR(activeTotals.subtotal)}.`,
       });
       return;
     }
     upsertBill({ ...activeBill, discountAmount: Math.round(raw) });
-    setFeedback({ type: 'ok', text: `Discount updated to ${formatINR(Math.round(raw))}.` });
+    setFeedback({
+      type: 'ok',
+      text:
+        language === 'mr'
+          ? `सवलत ${formatINR(Math.round(raw))} अद्ययावत केली.`
+          : `Discount updated to ${formatINR(Math.round(raw))}.`,
+    });
   };
 
   const handleRecordStepPayment = (e: React.FormEvent) => {
@@ -417,7 +483,13 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
     if (!activeBill) return;
     const amt = Number(payAmount);
     if (!Number.isFinite(amt) || amt <= 0) {
-      setFeedback({ type: 'err', text: 'Enter a valid amount greater than zero.' });
+      setFeedback({
+        type: 'err',
+        text:
+          language === 'mr'
+            ? 'शून्यापेक्षा जास्त वैध रक्कम टाका.'
+            : 'Enter a valid amount greater than zero.',
+      });
       return;
     }
     try {
@@ -433,7 +505,10 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
       setPayNotes('');
       setFeedback({
         type: 'ok',
-        text: `Recorded ${payMethod} payment of ${formatINR(Math.round(amt))}.`,
+        text:
+          language === 'mr'
+            ? `${tPaymentMethod(payMethod, 'mr')} द्वारे ${formatINR(Math.round(amt))} पेमेंट नोंदवले.`
+            : `Recorded ${payMethod} payment of ${formatINR(Math.round(amt))}.`,
       });
     } catch (err) {
       setFeedback({
@@ -448,7 +523,13 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
     const targetBill = bills.find((b) => b.id === paymentBillId) ?? bills[0];
     const amt = Number(standaloneAmt);
     if (!targetBill || !Number.isFinite(amt) || amt <= 0) {
-      setFeedback({ type: 'err', text: 'Select a valid bill and positive payment amount.' });
+      setFeedback({
+        type: 'err',
+        text:
+          language === 'mr'
+            ? 'योग्य बिल आणि वैध रक्कम निवडा.'
+            : 'Select a valid bill and positive payment amount.',
+      });
       return;
     }
     try {
@@ -462,7 +543,10 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
       setStandaloneRef('');
       setFeedback({
         type: 'ok',
-        text: `Recorded ${standaloneMethod} payment of ${formatINR(Math.round(amt))} for ${targetBill.guestName}.`,
+        text:
+          language === 'mr'
+            ? `${targetBill.guestName} साठी ${formatINR(Math.round(amt))} पेमेंट नोंदवले.`
+            : `Recorded ${standaloneMethod} payment of ${formatINR(Math.round(amt))} for ${targetBill.guestName}.`,
       });
     } catch (err) {
       setFeedback({
@@ -477,7 +561,10 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
     if (activeTotals && activeTotals.balanceDue > 0 && !ackPendingBalance) {
       setFeedback({
         type: 'err',
-        text: `Outstanding balance ${formatINR(activeTotals.balanceDue)} remains. Record payment or acknowledge pending balance checkbox.`,
+        text:
+          language === 'mr'
+            ? `${formatINR(activeTotals.balanceDue)} बाकी आहे. पेमेंट नोंदवा किंवा बाकी स्वीकारा.`
+            : `Outstanding balance ${formatINR(activeTotals.balanceDue)} remains. Record payment or acknowledge pending balance checkbox.`,
       });
       return;
     }
@@ -486,7 +573,10 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
       setCompletedRecord(record);
       setFeedback({
         type: 'ok',
-        text: `Checkout completed for ${record.guestName}. Room #${record.roomNumber} set to ${roomNextStatus}.`,
+        text:
+          language === 'mr'
+            ? `${record.guestName} यांचे चेक-आऊट पूर्ण झाले. रूम #${record.roomNumber} स्थिती: ${tRoomStatus(roomNextStatus, 'mr')}.`
+            : `Checkout completed for ${record.guestName}. Room #${record.roomNumber} set to ${roomNextStatus}.`,
       });
     } catch (err) {
       setFeedback({
@@ -501,7 +591,10 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
       const { booking } = createBooking(input);
       setFeedback({
         type: 'ok',
-        text: `Walk-in booking ${booking.bookingCode} created for ${booking.guest.fullName}.`,
+        text:
+          language === 'mr'
+            ? `${booking.guest.fullName} साठी वॉक-इन बुकिंग ${booking.bookingCode} तयार झाले.`
+            : `Walk-in booking ${booking.bookingCode} created for ${booking.guest.fullName}.`,
       });
     } catch (err) {
       setFeedback({
@@ -519,7 +612,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
   const candidateBookings = useMemo(() => {
     const q = guestSearch.trim().toLowerCase();
     return bookings
-      .filter((b) => ['Checked-in', 'Confirmed', 'Pending'].includes(b.status))
+      .filter((b) => ['Checked-in', 'Confirmed', 'Pending', 'Accepted'].includes(b.status))
       .filter((b) => {
         if (!q) return true;
         return (
@@ -550,17 +643,17 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
   );
 
   return (
-    <div className="flex min-h-screen bg-[#f7f5ef] text-stone-900">
-      {/* CHECKOUT STAFF INDEPENDENT SIDEBAR (Icon + Main Label ONLY — NO subtitles) */}
+    <div className="flex min-h-screen overflow-x-hidden bg-[#f7f5ef] text-stone-900">
+      {/* Desktop Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-[#d5ad67]/15 bg-[#102820] text-white lg:flex">
         <div className="flex h-[74px] items-center gap-3 border-b border-white/10 px-5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#d5ad67]/50 bg-[#183a31] text-[#e2c283]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#d5ad67]/50 bg-[#183a31] text-[#e2c283]">
             <Crown className="h-5 w-5" />
           </span>
-          <div>
-            <p className="font-display text-base font-bold tracking-[0.14em]">SUN SHINE</p>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#d8b775]">
-              Front Desk Staff
+          <div className="min-w-0">
+            <p className="truncate font-display text-base font-bold tracking-[0.14em]">SUN SHINE</p>
+            <p className="truncate text-[10px] font-bold uppercase tracking-[0.2em] text-[#d8b775]">
+              {t('checkout.portalTitle')}
             </p>
           </div>
         </div>
@@ -592,7 +685,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                       <Icon
                         className={`h-4 w-4 shrink-0 ${active ? 'text-[#102820]' : 'text-[#d8b775]/80'}`}
                       />
-                      <span>{item.label}</span>
+                      <span className="truncate">{item.label}</span>
                     </button>
                   );
                 })}
@@ -607,14 +700,14 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
             onClick={() => setNewBookingOpen(true)}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#183a31] py-2.5 text-xs font-bold text-[#e5c27b] ring-1 ring-[#d8b775]/35 hover:bg-[#214f43]"
           >
-            <CalendarPlus className="h-4 w-4" /> Walk-in Booking
+            <CalendarPlus className="h-4 w-4" /> {t('checkout.walkInBooking')}
           </button>
           <button
             type="button"
             onClick={handleSignOut}
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 py-2 text-xs font-medium text-white/80 hover:bg-white/10"
           >
-            <LogOut className="h-3.5 w-3.5" /> Logout
+            <LogOut className="h-3.5 w-3.5" /> {t('admin.logout')}
           </button>
         </div>
       </aside>
@@ -622,16 +715,16 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/60"
-            onClick={() => setMobileMenuOpen(false)}
-          />
+          <div className="fixed inset-0 bg-black/60" onClick={() => setMobileMenuOpen(false)} />
           <div className="relative flex w-80 max-w-[85vw] flex-col bg-[#102820] text-white">
             <div className="flex items-center justify-between border-b border-white/10 p-4">
-              <span className="font-display text-base font-bold">Front Desk Portal</span>
-              <button type="button" onClick={() => setMobileMenuOpen(false)}>
+              <span className="font-display text-base font-bold">{t('checkout.mobileTitle')}</span>
+              <button type="button" onClick={() => setMobileMenuOpen(false)} aria-label={t('common.close')}>
                 <X className="h-5 w-5" />
               </button>
+            </div>
+            <div className="px-4 pt-3">
+              <LanguageTogglePill variant="dark" />
             </div>
             <nav className="flex-1 space-y-4 overflow-y-auto p-3">
               {sidebarGroups.map((group) => (
@@ -650,11 +743,11 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                             setNav(item.id);
                             setMobileMenuOpen(false);
                           }}
-                          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold ${
+                          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs font-semibold ${
                             nav === item.id ? 'bg-[#d8b775] text-[#102820]' : 'text-white/85'
                           }`}
                         >
-                          <Icon className="h-4 w-4" />
+                          <Icon className="h-4 w-4 shrink-0" />
                           <span>{item.label}</span>
                         </button>
                       );
@@ -663,13 +756,23 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                 </div>
               ))}
             </nav>
-            <div className="border-t border-white/10 p-3">
+            <div className="space-y-2 border-t border-white/10 p-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setNewBookingOpen(true);
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#183a31] py-2.5 text-xs font-bold text-[#e5c27b]"
+              >
+                <CalendarPlus className="h-4 w-4" /> {t('checkout.walkInBooking')}
+              </button>
               <button
                 type="button"
                 onClick={handleSignOut}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 py-2.5 text-xs font-bold"
               >
-                <LogOut className="h-4 w-4" /> Logout
+                <LogOut className="h-4 w-4" /> {t('admin.logout')}
               </button>
             </div>
           </div>
@@ -678,8 +781,8 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[#e6dfd2] bg-white px-4 sm:px-8">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-[#e6dfd2] bg-white px-4 py-2.5 sm:px-8">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -688,24 +791,30 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
-              <h1 className="font-display text-lg font-bold text-[#102820] sm:text-xl">
-                {flatNav.find((i) => i.id === nav)?.label}
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-lg font-bold text-[#102820] sm:text-xl">
+                {flatNav.find((i) => i.id === nav)?.label || t('checkout.nav.overview')}
               </h1>
-              <p className="text-[11px] text-stone-500">
-                {formatFullDate(today)} · Staff: {user.name}
+              <p className="truncate text-[11px] text-stone-500">
+                {t('checkout.staffMeta', {
+                  date: formatFullDate(today, language),
+                  name: user.name,
+                })}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <NotificationBell notifications={checkoutNotifications} onRefresh={() => {}} />
+          <div className="flex items-center gap-2.5">
+            <div className="hidden sm:block">
+              <LanguageTogglePill />
+            </div>
+            <NotificationBell notifications={checkoutNotifications} role="checkout" onRefresh={() => {}} />
             <button
               type="button"
               onClick={() => setNewBookingOpen(true)}
-              className="hidden rounded-xl bg-[#c79a55] px-4 py-2 text-xs font-bold text-[#102820] sm:inline-flex items-center gap-1.5"
+              className="hidden items-center gap-1.5 rounded-xl bg-[#c79a55] px-4 py-2 text-xs font-bold text-[#102820] sm:inline-flex"
             >
-              <CalendarPlus className="h-4 w-4" /> Walk-in Check-in
+              <CalendarPlus className="h-4 w-4" /> {t('checkout.walkInCheckIn')}
             </button>
           </div>
         </header>
@@ -714,7 +823,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
           {feedback && (
             <div
               role="status"
-              className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-semibold ${
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs font-semibold ${
                 feedback.type === 'ok'
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
                   : 'border-rose-300 bg-rose-50 text-rose-900'
@@ -726,44 +835,116 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                 onClick={() => setFeedback(null)}
                 className="font-bold underline"
               >
-                Dismiss
+                {t('requests.dismiss')}
               </button>
             </div>
           )}
 
-          {/* 1. OVERVIEW */}
+          {/* 1. OVERVIEW (NO GRAPHS — Operational Panels + Incoming Booking Requests) */}
           {nav === 'overview' && (
             <div className="space-y-6">
-              <IncomingBookingRequests
-                bookings={bookings}
-                settings={settings}
-                compact
-                onViewAll={() => setNav('bookingRequests')}
-              />
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+              <IncomingBookingRequests bookings={bookings} settings={settings} compact />
+
+              {/* 6 Operational KPIs */}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {[
-                  { label: 'Expected Checkouts', value: todaysExpectedCheckouts.length, tone: 'text-[#102820]' },
-                  { label: 'Completed Checkouts', value: checkoutHistory.length, tone: 'text-emerald-800' },
-                  { label: 'Pending Checkouts', value: activeStays.length, tone: 'text-sky-900' },
-                  { label: 'Pending Bills', value: pendingBillsCount, tone: 'text-rose-700' },
-                  { label: 'Payments Collected Today', value: formatINR(todayCollection), tone: 'text-[#8a652e]' },
-                  { label: 'Guests Currently Staying', value: activeStays.length, tone: 'text-teal-800' },
+                  {
+                    label: t('checkout.kpis.todaysCheckIns'),
+                    value: todaysCheckIns.length,
+                    tone: 'text-emerald-800',
+                  },
+                  {
+                    label: t('checkout.kpis.todaysCheckOuts'),
+                    value: todaysExpectedCheckouts.length,
+                    tone: 'text-[#102820]',
+                  },
+                  {
+                    label: t('checkout.kpis.pendingPayments'),
+                    value: formatINR(pendingPaymentsAmount),
+                    tone: 'text-rose-700',
+                  },
+                  {
+                    label: t('checkout.kpis.guestsStaying'),
+                    value: activeStays.length,
+                    tone: 'text-sky-900',
+                  },
+                  {
+                    label: t('checkout.kpis.completedCheckouts'),
+                    value: checkoutHistory.length,
+                    tone: 'text-teal-800',
+                  },
+                  {
+                    label: t('checkout.kpis.todayCollection'),
+                    value: formatINR(todayCollection),
+                    tone: 'text-[#8a652e]',
+                  },
                 ].map((k) => (
                   <div
                     key={k.label}
                     className="rounded-2xl border border-[#e6dfd2] bg-white p-4 shadow-xs"
                   >
-                    <p className="text-[11px] font-bold uppercase text-stone-500">{k.label}</p>
+                    <p className="text-[11px] font-bold text-stone-500">{k.label}</p>
                     <p className={`mt-2 font-display text-2xl font-bold ${k.tone}`}>{k.value}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-12">
-                <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs lg:col-span-7">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-display text-2xl font-bold text-[#102820]">
-                      Recent Checkout Activity &amp; Staying Guests
+              {/* Operational Panels Grid (No Charts) */}
+              <div className="grid gap-6 lg:grid-cols-2">
+                {/* Panel 1: Today's Check-ins */}
+                <section className="rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0eae0] pb-3">
+                    <h2 className="font-display text-xl font-bold text-[#102820]">
+                      {t('checkout.overviewPanels.todaysCheckInsTitle')} ({todaysCheckIns.length})
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setNav('checkin')}
+                      className="text-xs font-bold text-[#9b763f] hover:underline"
+                    >
+                      {t('checkout.overviewPanels.checkInNow')}
+                    </button>
+                  </div>
+                  <div className="mt-3 space-y-2.5">
+                    {todaysCheckIns.slice(0, 4).map((b) => (
+                      <div
+                        key={b.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-[#fbfaf7] p-3 text-xs"
+                      >
+                        <div>
+                          <p className="font-bold text-[#102820]">
+                            {b.guest.fullName} · #{b.roomNumber}
+                          </p>
+                          <p className="text-stone-500">
+                            {b.bookingCode} · {tSource(b.source, language)} ·{' '}
+                            {formatShortDate(b.checkInDate, language)}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCheckInBookingId(b.id);
+                            setNav('checkin');
+                          }}
+                          className="rounded-xl bg-emerald-700 px-3 py-1.5 font-bold text-white hover:bg-emerald-800"
+                        >
+                          {t('checkout.overviewPanels.checkInNow')}
+                        </button>
+                      </div>
+                    ))}
+                    {todaysCheckIns.length === 0 && (
+                      <p className="rounded-xl bg-stone-50 p-6 text-center text-xs text-stone-500">
+                        {t('checkout.overviewPanels.noCheckIns')}
+                      </p>
+                    )}
+                  </div>
+                </section>
+
+                {/* Panel 2: Today's Check-outs & Active Stays */}
+                <section className="rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0eae0] pb-3">
+                    <h2 className="font-display text-xl font-bold text-[#102820]">
+                      {t('checkout.overviewPanels.todaysCheckOutsTitle')} ({activeStays.length})
                     </h2>
                     <button
                       type="button"
@@ -771,79 +952,141 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                         setStep(1);
                         setNav('checkout');
                       }}
-                      className="rounded-xl bg-[#102820] px-4 py-2 text-xs font-bold text-[#e2c283]"
+                      className="rounded-xl bg-[#102820] px-3 py-1.5 text-xs font-bold text-[#e2c283]"
                     >
-                      Launch 6-Step Checkout →
+                      {t('checkout.overviewPanels.launchCheckout')}
                     </button>
                   </div>
-                  <div className="mt-4 space-y-2.5">
-                    {activeStays.map((b) => {
+                  <div className="mt-3 space-y-2.5">
+                    {activeStays.slice(0, 4).map((b) => {
                       const bl = bills.find((item) => item.bookingId === b.id);
                       const due = bl ? calculateBillTotals(bl).balanceDue : 0;
                       return (
                         <div
                           key={b.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-[#fbfaf7] p-3.5 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-[#fbfaf7] p-3 text-xs"
                         >
                           <div>
                             <p className="font-bold text-[#102820]">
-                              Room #{b.roomNumber} · {b.guest.fullName}
+                              {t('common.room')} #{b.roomNumber} · {b.guest.fullName}
                             </p>
                             <p className="text-stone-500">
-                              {b.bookingCode} · Out {formatFullDate(b.checkOutDate)} · Balance{' '}
-                              {formatINR(due)}
+                              {b.bookingCode} · {t('requests.checkOut')}{' '}
+                              {formatShortDate(b.checkOutDate, language)} ·{' '}
+                              {t('common.balanceDue')}: {formatINR(due)}
                             </p>
                           </div>
                           <button
                             type="button"
                             onClick={() => startCheckoutForBooking(b)}
-                            className="rounded-xl bg-[#c79a55] px-3.5 py-2 font-bold text-[#102820]"
+                            className="rounded-xl bg-[#c79a55] px-3 py-1.5 font-bold text-[#102820]"
                           >
-                            Checkout Guest
+                            {t('checkout.nav.checkout')}
                           </button>
                         </div>
                       );
                     })}
-                    {checkoutHistory.slice(0, 3).map((rec) => (
-                      <div
-                        key={rec.id}
-                        className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 text-xs"
-                      >
-                        <div>
-                          <p className="font-bold text-[#102820]">
-                            Checked out: {rec.guestName} (#{rec.roomNumber})
-                          </p>
-                          <p className="text-stone-500">
-                            {rec.invoiceNumber} · Room marked {rec.roomNextStatus}
-                          </p>
-                        </div>
-                        <span className="font-bold text-emerald-800">{formatINR(rec.totalBill)}</span>
-                      </div>
-                    ))}
+                    {activeStays.length === 0 && (
+                      <p className="rounded-xl bg-stone-50 p-6 text-center text-xs text-stone-500">
+                        {t('checkout.overviewPanels.noCheckOuts')}
+                      </p>
+                    )}
                   </div>
                 </section>
 
-                <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs lg:col-span-5">
-                  <h2 className="font-display text-2xl font-bold text-[#102820]">
-                    Collections by Payment Method
-                  </h2>
-                  <div className="mt-4 h-64 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={collectionChartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#eee7d8" />
-                        <XAxis dataKey="method" tick={{ fontSize: 11 }} />
-                        <YAxis tick={{ fontSize: 11 }} />
-                        <Tooltip formatter={(val) => formatINR(Number(val ?? 0))} />
-                        <Bar dataKey="amount" fill="#183a31" radius={[8, 8, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
+                {/* Panel 3: Pending Payments */}
+                <section className="rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0eae0] pb-3">
+                    <h2 className="font-display text-xl font-bold text-[#102820]">
+                      {t('checkout.overviewPanels.pendingPaymentsTitle')} ({pendingPaymentBills.length})
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setNav('billing')}
+                      className="text-xs font-bold text-[#9b763f] hover:underline"
+                    >
+                      {t('checkout.overviewPanels.viewBill')} →
+                    </button>
+                  </div>
+                  <div className="mt-3 space-y-2.5">
+                    {pendingPaymentBills.slice(0, 4).map(({ bill, totals }) => {
+                      const booking = bookings.find((bk) => bk.id === bill.bookingId);
+                      return (
+                        <div
+                          key={bill.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/40 p-3 text-xs"
+                        >
+                          <div>
+                            <p className="font-bold text-[#102820]">
+                              {bill.guestName} · #{bill.roomNumber} ({bill.invoiceNumber})
+                            </p>
+                            <p className="text-stone-600">
+                              {t('common.total')}: {formatINR(totals.grandTotal)} ·{' '}
+                              <strong className="text-rose-700">
+                                {t('common.balanceDue')}: {formatINR(totals.balanceDue)}
+                              </strong>
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setInvoiceTarget({ bill, booking })}
+                            className="rounded-xl border border-[#b58b4c] bg-white px-3 py-1.5 font-bold text-[#8a652e]"
+                          >
+                            {t('checkout.overviewPanels.viewBill')}
+                          </button>
+                        </div>
+                      );
+                    })}
+                    {pendingPaymentBills.length === 0 && (
+                      <p className="rounded-xl bg-emerald-50 p-6 text-center text-xs font-semibold text-emerald-800">
+                        {t('checkout.overviewPanels.noPendingPayments')}
+                      </p>
+                    )}
+                  </div>
+                </section>
+
+                {/* Panel 4: Recent Guest Records */}
+                <section className="rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0eae0] pb-3">
+                    <h2 className="font-display text-xl font-bold text-[#102820]">
+                      {t('checkout.overviewPanels.recentGuestsTitle')}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setNav('guestRecords')}
+                      className="text-xs font-bold text-[#9b763f] hover:underline"
+                    >
+                      {t('checkout.overviewPanels.viewAllRecords')}
+                    </button>
+                  </div>
+                  <div className="mt-3 divide-y divide-stone-100 text-xs">
+                    {bookings.slice(0, 5).map((b) => (
+                      <div
+                        key={b.id}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                      >
+                        <div>
+                          <p className="font-bold text-[#102820]">
+                            {b.guest.fullName}{' '}
+                            <span className="font-mono text-[11px] text-stone-400">
+                              ({b.bookingCode})
+                            </span>
+                          </p>
+                          <p className="text-stone-500">
+                            #{b.roomNumber} · {formatShortDate(b.checkInDate, language)} →{' '}
+                            {formatShortDate(b.checkOutDate, language)}
+                          </p>
+                        </div>
+                        <BookingStatusBadge status={b.status} />
+                      </div>
+                    ))}
                   </div>
                 </section>
               </div>
             </div>
           )}
 
-          {/* BOOKING REQUESTS FULL PAGE */}
+          {/* BOOKING REQUESTS FULL PAGE (fallback route) */}
           {nav === 'bookingRequests' && (
             <BookingRequestsPage
               bookings={bookings}
@@ -856,7 +1099,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
           {nav === 'todaysCheckouts' && (
             <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
               <h2 className="font-display text-2xl font-bold text-[#102820]">
-                Today&apos;s Scheduled Checkouts ({todaysExpectedCheckouts.length})
+                {t('checkout.kpis.todaysCheckOuts')} ({todaysExpectedCheckouts.length})
               </h2>
               <div className="mt-4 space-y-3">
                 {todaysExpectedCheckouts.map((b) => (
@@ -866,10 +1109,10 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                   >
                     <div>
                       <p className="font-bold text-[#102820]">
-                        Room #{b.roomNumber} · {b.guest.fullName} ({b.bookingCode})
+                        {t('common.room')} #{b.roomNumber} · {b.guest.fullName} ({b.bookingCode})
                       </p>
                       <p className="text-stone-500">
-                        {b.guest.phone} · Expected Departure: {formatFullDate(b.checkOutDate)}
+                        {b.guest.phone} · {formatFullDate(b.checkOutDate, language)}
                       </p>
                     </div>
                     <button
@@ -877,13 +1120,13 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                       onClick={() => startCheckoutForBooking(b)}
                       className="rounded-xl bg-[#102820] px-4 py-2 font-bold text-[#e2c283]"
                     >
-                      Start Checkout →
+                      {t('checkout.overviewPanels.launchCheckout')}
                     </button>
                   </div>
                 ))}
                 {todaysExpectedCheckouts.length === 0 && (
                   <p className="rounded-xl bg-stone-50 p-8 text-center text-xs text-stone-500">
-                    No remaining departures scheduled for today ({formatFullDate(today)}).
+                    {t('checkout.overviewPanels.noCheckOuts')}
                   </p>
                 )}
               </div>
@@ -895,14 +1138,14 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
             <section className="space-y-4 rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="font-display text-2xl font-bold text-[#102820]">
-                  Guest &amp; Reservation Search ({searchedAllBookings.length})
+                  {t('checkout.nav.guestRecords')} ({searchedAllBookings.length})
                 </h2>
                 <div className="relative w-full max-w-sm">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                   <input
                     value={globalQuery}
                     onChange={(e) => setGlobalQuery(e.target.value)}
-                    placeholder="Search guest name, mobile, room or booking ID…"
+                    placeholder={t('bookings.searchPlaceholder')}
                     className="h-10 w-full rounded-xl border border-stone-200 bg-[#fbfaf7] pl-9 pr-3 text-xs"
                   />
                 </div>
@@ -915,15 +1158,18 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                   >
                     <div>
                       <p className="font-bold text-[#102820]">
-                        {b.guest.fullName} · Room #{b.roomNumber} ({b.bookingCode})
+                        {b.guest.fullName} · {t('common.room')} #{b.roomNumber} ({b.bookingCode})
                       </p>
                       <p className="text-stone-500">
-                        {b.guest.phone} · {b.checkInDate} → {b.checkOutDate} · {b.source}
+                        {b.guest.phone} · {b.checkInDate} → {b.checkOutDate} ·{' '}
+                        {tSource(b.source, language)}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <BookingStatusBadge status={b.status} />
-                      {(b.status === 'Pending' || b.status === 'Accepted' || b.status === 'Confirmed') && (
+                      {(b.status === 'Pending' ||
+                        b.status === 'Accepted' ||
+                        b.status === 'Confirmed') && (
                         <button
                           type="button"
                           onClick={() => {
@@ -932,7 +1178,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           }}
                           className="rounded-lg bg-emerald-700 px-3 py-1.5 font-bold text-white"
                         >
-                          Check-In
+                          {t('checkout.nav.checkin')}
                         </button>
                       )}
                       {b.status === 'Checked-in' && (
@@ -941,7 +1187,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           onClick={() => startCheckoutForBooking(b)}
                           className="rounded-lg bg-[#102820] px-3 py-1.5 font-bold text-[#e2c283]"
                         >
-                          Check-Out
+                          {t('checkout.nav.checkout')}
                         </button>
                       )}
                     </div>
@@ -954,18 +1200,16 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
           {/* 4. OPERATIONAL CHECK-IN */}
           {nav === 'checkin' && (
             <div className="grid gap-6 lg:grid-cols-2">
-              <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
+              <section className="rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs sm:p-6">
                 <h2 className="font-display text-2xl font-bold text-[#102820]">
-                  Confirm Arrival &amp; Guest Verification
+                  {t('checkin.expectedArrivals')}
                 </h2>
-                <p className="mt-1 text-xs text-stone-500">
-                  Select arriving booking, capture Photo ID verification, and complete check-in.
-                </p>
+                <p className="mt-1 text-xs text-stone-500">{t('checkin.bannerMsg')}</p>
 
                 {pendingArrivals.length > 0 ? (
                   <form onSubmit={handleConfirmArrivalCheckIn} className="mt-5 space-y-4 text-xs">
                     <label className="block font-semibold text-stone-600">
-                      Arriving Guest Booking
+                      {t('checkout.billingSection.selectGuest')}
                       <select
                         value={checkInBookingId || pendingArrivals[0].id}
                         onChange={(e) => setCheckInBookingId(e.target.value)}
@@ -973,8 +1217,8 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                       >
                         {pendingArrivals.map((b) => (
                           <option key={b.id} value={b.id}>
-                            Room #{b.roomNumber} — {b.guest.fullName} ({b.bookingCode} ·{' '}
-                            {b.checkInDate})
+                            {t('common.room')} #{b.roomNumber} — {b.guest.fullName} ({b.bookingCode}{' '}
+                            · {b.checkInDate})
                           </option>
                         ))}
                       </select>
@@ -982,43 +1226,43 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label className="font-semibold text-stone-600">
-                        Photo ID Type
+                        {t('checkin.idTypeLabel')}
                         <select
                           value={idType}
                           onChange={(e) => setIdType(e.target.value as GuestDetails['idType'])}
                           className="mt-1.5 h-10 w-full rounded-xl border border-stone-200 px-3"
                         >
-                          <option value="Aadhaar">Aadhaar Card</option>
+                          <option value="Aadhaar">Aadhaar</option>
                           <option value="Driving License">Driving License</option>
                           <option value="Passport">Passport</option>
                           <option value="Voter ID">Voter ID</option>
                         </select>
                       </label>
                       <label className="font-semibold text-stone-600">
-                        ID Last 4 Digits
+                        {t('checkin.idLastFourLabel')}
                         <input
                           value={idLastFour}
                           onChange={(e) => setIdLastFour(e.target.value)}
                           maxLength={4}
-                          placeholder="e.g. 4821"
+                          placeholder="4821"
                           className="mt-1.5 h-10 w-full rounded-xl border border-stone-200 px-3"
                         />
                       </label>
                       <label className="font-semibold text-stone-600">
-                        City / Native Place
+                        {t('checkin.cityLabel')}
                         <input
                           value={guestCity}
                           onChange={(e) => setGuestCity(e.target.value)}
-                          placeholder="e.g. Pune"
+                          placeholder="Pune"
                           className="mt-1.5 h-10 w-full rounded-xl border border-stone-200 px-3"
                         />
                       </label>
                       <label className="font-semibold text-stone-600">
-                        Vehicle Number
+                        {t('checkin.vehicleLabel')}
                         <input
                           value={vehicleNum}
                           onChange={(e) => setVehicleNum(e.target.value)}
-                          placeholder="e.g. MH-07-AB-1234"
+                          placeholder="MH-07-AB-1234"
                           className="mt-1.5 h-10 w-full rounded-xl border border-stone-200 px-3"
                         />
                       </label>
@@ -1028,23 +1272,23 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                       type="submit"
                       className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#102820] py-3 text-xs font-bold text-[#e2c283]"
                     >
-                      <Check className="h-4 w-4" /> Complete Check-In &amp; Assign Room
+                      <Check className="h-4 w-4" /> {t('checkin.completeCheckInBtn')}
                     </button>
                   </form>
                 ) : (
                   <p className="mt-6 rounded-xl bg-stone-50 p-6 text-center text-xs text-stone-500">
-                    No pending arrival bookings right now. Use Walk-in Check-in below for new arrivals.
+                    {t('checkin.noArrivals')}
                   </p>
                 )}
               </section>
 
-              <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
+              <section className="rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs sm:p-6">
                 <h2 className="font-display text-2xl font-bold text-[#102820]">
-                  Walk-In &amp; Instant Room Allocation
+                  {t('checkin.walkInCheckIn')}
                 </h2>
                 <p className="mt-1 text-xs text-stone-500">
-                  Available rooms right now: {rooms.filter((r) => r.status === 'Available').length}{' '}
-                  of {rooms.length}
+                  {t('dashboard.emptyRooms')}:{' '}
+                  {rooms.filter((r) => r.status === 'Available').length} / {rooms.length}
                 </p>
                 <div className="mt-4 grid grid-cols-3 gap-2.5 text-xs">
                   {rooms.map((r) => (
@@ -1056,8 +1300,8 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           : 'border-stone-200 bg-stone-50'
                       }`}
                     >
-                      <p className="font-bold text-[#102820]">Room #{r.roomNumber}</p>
-                      <p className="text-[10px] text-stone-500">{r.status}</p>
+                      <p className="font-bold text-[#102820]">#{r.roomNumber}</p>
+                      <p className="text-[10px] text-stone-500">{tRoomStatus(r.status, language)}</p>
                     </div>
                   ))}
                 </div>
@@ -1066,7 +1310,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                   onClick={() => setNewBookingOpen(true)}
                   className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#c79a55] py-3 text-xs font-bold text-[#102820]"
                 >
-                  <CalendarPlus className="h-4 w-4" /> Open Walk-In Registration Form
+                  <CalendarPlus className="h-4 w-4" /> {t('checkout.walkInBooking')}
                 </button>
               </section>
             </div>
@@ -1077,7 +1321,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
             <div className="space-y-6">
               <div className="rounded-2xl border border-[#e6dfd2] bg-white p-4 shadow-xs">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                  {CHECKOUT_STEPS.map((st) => {
+                  {checkoutSteps.map((st) => {
                     const isCurrent = step === st.num && !completedRecord;
                     const isDone = Boolean(completedRecord) || step > st.num;
                     return (
@@ -1125,16 +1369,16 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                 <section className="rounded-3xl border border-emerald-300 bg-white p-8 text-center shadow-sm">
                   <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-700" />
                   <p className="mt-3 text-xs font-bold uppercase tracking-widest text-emerald-700">
-                    Checkout Completed · Room #{completedRecord.roomNumber} Marked{' '}
-                    {completedRecord.roomNextStatus}
+                    #{completedRecord.roomNumber} ·{' '}
+                    {tRoomStatus(completedRecord.roomNextStatus, language)}
                   </p>
                   <h2 className="mt-2 font-display text-3xl font-bold text-[#102820]">
-                    {completedRecord.guestName} Checked Out
+                    {completedRecord.guestName} — {tBookingStatus('Checked-out', language)}
                   </h2>
                   <p className="mt-2 text-xs text-stone-600">
-                    Invoice {completedRecord.invoiceNumber} · Total{' '}
-                    {formatINR(completedRecord.totalBill)} · Paid{' '}
-                    {formatINR(completedRecord.amountPaid)} · Balance{' '}
+                    {completedRecord.invoiceNumber} · {t('common.total')}{' '}
+                    {formatINR(completedRecord.totalBill)} · {t('common.amountPaid')}{' '}
+                    {formatINR(completedRecord.amountPaid)} · {t('common.balanceDue')}{' '}
                     {formatINR(completedRecord.outstandingBalance)}
                   </p>
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -1149,7 +1393,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                         }
                         className="inline-flex items-center gap-2 rounded-xl bg-[#102820] px-5 py-3 text-xs font-bold text-[#e2c283]"
                       >
-                        <Eye className="h-4 w-4" /> View Guest Invoice
+                        <Eye className="h-4 w-4" /> {t('checkout.overviewPanels.viewBill')}
                       </button>
                     )}
                     <button
@@ -1161,23 +1405,23 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                       }}
                       className="rounded-xl border border-stone-300 px-5 py-3 text-xs font-bold text-stone-700"
                     >
-                      Start Next Checkout
+                      {t('checkout.overviewPanels.launchCheckout')}
                     </button>
                   </div>
                 </section>
               ) : (
                 <>
                   {step === 1 && (
-                    <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
+                    <section className="rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs sm:p-6">
                       <div className="flex flex-wrap items-center justify-between gap-4">
                         <h2 className="font-display text-2xl font-bold text-[#102820]">
-                          Step 1 · Select Guest for Checkout
+                          1. {checkoutSteps[0].label}
                         </h2>
                         <input
                           value={guestSearch}
                           onChange={(e) => setGuestSearch(e.target.value)}
-                          placeholder="Search name, room, booking code…"
-                          className="h-10 w-64 rounded-xl border border-stone-200 px-3 text-xs"
+                          placeholder={t('bookings.searchPlaceholder')}
+                          className="h-10 w-full rounded-xl border border-stone-200 px-3 text-xs sm:w-64"
                         />
                       </div>
                       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1190,13 +1434,13 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           >
                             <div className="flex items-center justify-between">
                               <span className="rounded bg-[#102820] px-2 py-0.5 text-xs font-bold text-[#e2c283]">
-                                Room #{b.roomNumber}
+                                #{b.roomNumber}
                               </span>
                               <BookingStatusBadge status={b.status} />
                             </div>
                             <p className="mt-2 font-bold text-[#102820]">{b.guest.fullName}</p>
                             <p className="text-xs text-stone-500">
-                              {b.bookingCode} · Out {b.checkOutDate}
+                              {b.bookingCode} · {formatShortDate(b.checkOutDate, language)}
                             </p>
                           </button>
                         ))}
@@ -1205,29 +1449,30 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                   )}
 
                   {step === 2 && activeBooking && (
-                    <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs text-xs">
+                    <section className="rounded-2xl border border-[#e6dfd2] bg-white p-5 text-xs shadow-xs sm:p-6">
                       <h2 className="font-display text-2xl font-bold text-[#102820]">
-                        Step 2 · Stay Details ({activeBooking.bookingCode})
+                        2. {checkoutSteps[1].label} ({activeBooking.bookingCode})
                       </h2>
                       <div className="mt-4 grid gap-4 rounded-xl bg-[#fbfaf7] p-4 sm:grid-cols-3">
                         <div>
-                          <p className="text-stone-400">Guest</p>
+                          <p className="text-stone-400">{t('common.guest')}</p>
                           <p className="font-bold text-[#102820]">{activeBooking.guest.fullName}</p>
                           <p>{activeBooking.guest.phone}</p>
                         </div>
                         <div>
-                          <p className="text-stone-400">Room &amp; Category</p>
+                          <p className="text-stone-400">{t('roomMgmt.roomCategory')}</p>
                           <p className="font-bold text-[#183a31]">
-                            Room #{activeBooking.roomNumber} · {activeBooking.roomCategory}
+                            #{activeBooking.roomNumber} ·{' '}
+                            {tRoomCategory(activeBooking.roomCategory, language)}
                           </p>
-                          <p>Channel: {activeBooking.source}</p>
+                          <p>{tSource(activeBooking.source, language)}</p>
                         </div>
                         <div>
-                          <p className="text-stone-400">Dates</p>
+                          <p className="text-stone-400">{t('common.date')}</p>
                           <p className="font-bold">
                             {activeBooking.checkInDate} → {activeBooking.checkOutDate}
                           </p>
-                          <p>Status: {activeBooking.status}</p>
+                          <p>{tBookingStatus(activeBooking.status, language)}</p>
                         </div>
                       </div>
                       <div className="mt-5 flex justify-between">
@@ -1236,28 +1481,28 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           onClick={() => setStep(1)}
                           className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-4 py-2 font-bold"
                         >
-                          <ArrowLeft className="h-4 w-4" /> Back
+                          <ArrowLeft className="h-4 w-4" /> {t('common.cancel')}
                         </button>
                         <button
                           type="button"
                           onClick={() => setStep(3)}
                           className="inline-flex items-center gap-1 rounded-xl bg-[#102820] px-5 py-2 font-bold text-[#e2c283]"
                         >
-                          Next: Charges &amp; Food <ArrowRight className="h-4 w-4" />
+                          {checkoutSteps[2].label} <ArrowRight className="h-4 w-4" />
                         </button>
                       </div>
                     </section>
                   )}
 
                   {step === 3 && activeBooking && activeBill && activeTotals && (
-                    <section className="space-y-4 rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs text-xs">
+                    <section className="space-y-4 rounded-2xl border border-[#e6dfd2] bg-white p-5 text-xs shadow-xs sm:p-6">
                       <h2 className="font-display text-2xl font-bold text-[#102820]">
-                        Step 3 · Room, Services &amp; Unpaid Food Orders
+                        3. {checkoutSteps[2].label}
                       </h2>
                       <div className="grid gap-5 lg:grid-cols-2">
                         <div className="space-y-3 rounded-xl border border-stone-200 p-4">
                           <p className="font-bold text-[#102820]">
-                            Room #{activeBill.roomNumber} ({activeBill.nights} nights ×{' '}
+                            #{activeBill.roomNumber} ({activeBill.nights} ×{' '}
                             {formatINR(activeBill.roomRatePerNight)} ={' '}
                             {formatINR(activeTotals.roomTotal)})
                           </p>
@@ -1265,8 +1510,8 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                             <input
                               value={extraServiceDesc}
                               onChange={(e) => setExtraServiceDesc(e.target.value)}
-                              placeholder="Extra service (Laundry, Mattress…)"
-                              className="h-9 flex-1 rounded-lg border border-stone-200 px-2.5"
+                              placeholder={t('billing.customDescPlaceholder')}
+                              className="h-9 min-w-[160px] flex-1 rounded-lg border border-stone-200 px-2.5"
                             />
                             <input
                               type="number"
@@ -1278,15 +1523,17 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                             />
                             <button
                               type="submit"
-                              className="rounded-lg bg-[#c79a55] px-3 font-bold text-[#102820]"
+                              className="rounded-lg bg-[#c79a55] px-3 py-2 font-bold text-[#102820]"
                             >
-                              <Plus className="inline h-3.5 w-3.5" /> Add
+                              <Plus className="inline h-3.5 w-3.5" /> {t('common.confirm')}
                             </button>
                           </form>
                         </div>
 
                         <div className="space-y-2 rounded-xl border border-stone-200 p-4">
-                          <p className="font-bold text-[#102820]">Matching Restaurant Orders</p>
+                          <p className="font-bold text-[#102820]">
+                            {t('checkout.billingSection.restaurantOrdersTitle')}
+                          </p>
                           {matchingRoomOrders.map((ord) => (
                             <div
                               key={ord.id}
@@ -1296,15 +1543,15 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                                 <p className="font-bold">
                                   {ord.orderCode} · {formatINR(ord.totalAmount)}
                                 </p>
-                                <p className="text-stone-500">Payment: {ord.paymentStatus}</p>
+                                <PaymentStatusBadge status={ord.paymentStatus} />
                               </div>
                               {ord.addedToRoomBill ? (
                                 <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-900">
-                                  Combined
+                                  {t('checkout.billingSection.combinedBill')}
                                 </span>
                               ) : ord.paymentStatus === 'Paid' ? (
                                 <span className="rounded-full bg-stone-200 px-2.5 py-0.5 text-[10px] font-bold">
-                                  Paid
+                                  {t('common.paidInFull')}
                                 </span>
                               ) : (
                                 <button
@@ -1312,13 +1559,13 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                                   onClick={() => handleLinkFoodOrder(ord)}
                                   className="rounded-lg bg-[#102820] px-2.5 py-1 text-[11px] font-bold text-[#e2c283]"
                                 >
-                                  + Combine
+                                  + {t('checkout.billingSection.combinedBill')}
                                 </button>
                               )}
                             </div>
                           ))}
                           {matchingRoomOrders.length === 0 && (
-                            <p className="text-stone-500">No matching orders found.</p>
+                            <p className="text-stone-500">{t('kitchen.noOrders')}</p>
                           )}
                         </div>
                       </div>
@@ -1328,24 +1575,24 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           onClick={() => setStep(2)}
                           className="rounded-xl border border-stone-200 px-4 py-2 font-bold"
                         >
-                          Back
+                          ←
                         </button>
                         <button
                           type="button"
                           onClick={() => setStep(4)}
                           className="rounded-xl bg-[#102820] px-5 py-2 font-bold text-[#e2c283]"
                         >
-                          Next: Combined Bill →
+                          {checkoutSteps[3].label} →
                         </button>
                       </div>
                     </section>
                   )}
 
                   {step === 4 && activeBooking && activeBill && activeTotals && (
-                    <section className="space-y-4 rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs text-xs">
+                    <section className="space-y-4 rounded-2xl border border-[#e6dfd2] bg-white p-5 text-xs shadow-xs sm:p-6">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="font-display text-2xl font-bold text-[#102820]">
-                          Step 4 · Combined Folio Review ({activeBill.invoiceNumber})
+                          4. {checkoutSteps[3].label} ({activeBill.invoiceNumber})
                         </h2>
                         <button
                           type="button"
@@ -1354,43 +1601,43 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           }
                           className="inline-flex items-center gap-1 rounded-xl border border-[#b58b4c] px-3 py-1.5 font-bold text-[#8a652e]"
                         >
-                          <Eye className="h-3.5 w-3.5" /> View Guest Invoice
+                          <Eye className="h-3.5 w-3.5" /> {t('checkout.overviewPanels.viewBill')}
                         </button>
                       </div>
                       <div className="grid gap-5 lg:grid-cols-2">
                         <div className="space-y-1.5 rounded-xl bg-[#fbfaf7] p-4">
                           <div className="flex justify-between">
-                            <span>Room Charges</span>
+                            <span>{t('invoice.roomSubtotal')}</span>
                             <strong>{formatINR(activeTotals.roomTotal)}</strong>
                           </div>
                           <div className="flex justify-between">
-                            <span>Restaurant Charges</span>
+                            <span>{t('invoice.restaurantSubtotal')}</span>
                             <strong>{formatINR(activeTotals.foodTotal)}</strong>
                           </div>
                           <div className="flex justify-between">
-                            <span>Additional Services</span>
+                            <span>{t('invoice.additionalServices')}</span>
                             <strong>{formatINR(activeTotals.serviceTotal)}</strong>
                           </div>
                           <div className="flex justify-between text-emerald-800">
-                            <span>Discount</span>
+                            <span>{t('invoice.discounts')}</span>
                             <strong>− {formatINR(activeTotals.discount)}</strong>
                           </div>
                           <div className="flex justify-between">
-                            <span>GST ({activeBill.taxPercent}%)</span>
+                            <span>{t('invoice.taxesGst', { pct: activeBill.taxPercent })}</span>
                             <strong>{formatINR(activeTotals.taxAmount)}</strong>
                           </div>
                           <div className="flex justify-between border-t border-stone-200 pt-2 text-sm font-black text-[#102820]">
-                            <span>Grand Total</span>
+                            <span>{t('invoice.grandTotal')}</span>
                             <span>{formatINR(activeTotals.grandTotal)}</span>
                           </div>
                           <div className="flex justify-between font-bold text-[#9b763f]">
-                            <span>Balance Due</span>
+                            <span>{t('invoice.balanceDue')}</span>
                             <span>{formatINR(activeTotals.balanceDue)}</span>
                           </div>
                         </div>
 
                         <div className="space-y-3 rounded-xl border border-stone-200 p-4">
-                          <p className="font-bold">Apply Discount (₹)</p>
+                          <p className="font-bold">{t('billing.discountLabel')}</p>
                           <div className="flex gap-2">
                             <input
                               type="number"
@@ -1404,7 +1651,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                               onClick={handleApplyDiscount}
                               className="rounded-lg bg-[#102820] px-4 font-bold text-[#e2c283]"
                             >
-                              Apply
+                              {t('common.confirm')}
                             </button>
                           </div>
                         </div>
@@ -1415,7 +1662,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           onClick={() => setStep(3)}
                           className="rounded-xl border border-stone-200 px-4 py-2 font-bold"
                         >
-                          Back
+                          ←
                         </button>
                         <button
                           type="button"
@@ -1426,16 +1673,17 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           }}
                           className="rounded-xl bg-[#102820] px-5 py-2 font-bold text-[#e2c283]"
                         >
-                          Next: Record Payment →
+                          {checkoutSteps[4].label} →
                         </button>
                       </div>
                     </section>
                   )}
 
                   {step === 5 && activeBooking && activeBill && activeTotals && (
-                    <section className="space-y-4 rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs text-xs">
+                    <section className="space-y-4 rounded-2xl border border-[#e6dfd2] bg-white p-5 text-xs shadow-xs sm:p-6">
                       <h2 className="font-display text-2xl font-bold text-[#102820]">
-                        Step 5 · Record Payment (Due: {formatINR(activeTotals.balanceDue)})
+                        5. {checkoutSteps[4].label} ({t('common.balanceDue')}:{' '}
+                        {formatINR(activeTotals.balanceDue)})
                       </h2>
                       <form
                         onSubmit={handleRecordStepPayment}
@@ -1446,7 +1694,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           min={1}
                           value={payAmount}
                           onChange={(e) => setPayAmount(e.target.value)}
-                          placeholder="Amount ₹"
+                          placeholder="₹"
                           className="h-10 rounded-lg border border-stone-200 bg-white px-3"
                         />
                         <select
@@ -1456,7 +1704,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                         >
                           {PAYMENT_METHODS.map((m) => (
                             <option key={m} value={m}>
-                              {m}
+                              {tPaymentMethod(m, language)}
                             </option>
                           ))}
                         </select>
@@ -1471,7 +1719,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           disabled={activeTotals.balanceDue === 0}
                           className="h-10 rounded-lg bg-[#102820] font-bold text-[#e2c283] disabled:opacity-50"
                         >
-                          <CreditCard className="mr-1 inline h-3.5 w-3.5" /> Record Payment
+                          <CreditCard className="mr-1 inline h-3.5 w-3.5" /> {checkoutSteps[4].label}
                         </button>
                       </form>
                       <div className="flex justify-between">
@@ -1480,27 +1728,27 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           onClick={() => setStep(4)}
                           className="rounded-xl border border-stone-200 px-4 py-2 font-bold"
                         >
-                          Back
+                          ←
                         </button>
                         <button
                           type="button"
                           onClick={() => setStep(6)}
                           className="rounded-xl bg-[#102820] px-5 py-2 font-bold text-[#e2c283]"
                         >
-                          Next: Complete Checkout →
+                          {checkoutSteps[5].label} →
                         </button>
                       </div>
                     </section>
                   )}
 
                   {step === 6 && activeBooking && activeBill && activeTotals && (
-                    <section className="space-y-4 rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs text-xs">
+                    <section className="space-y-4 rounded-2xl border border-[#e6dfd2] bg-white p-5 text-xs shadow-xs sm:p-6">
                       <h2 className="font-display text-2xl font-bold text-[#102820]">
-                        Step 6 · Final Inspection &amp; Checkout Completion
+                        6. {checkoutSteps[5].label}
                       </h2>
                       <div className="grid gap-6 lg:grid-cols-2">
                         <div className="space-y-2 rounded-xl bg-[#fbfaf7] p-4">
-                          {DEFAULT_CHECKLIST.map((c) => (
+                          {defaultChecklist.map((c) => (
                             <label key={c.id} className="flex items-center gap-2">
                               <input
                                 type="checkbox"
@@ -1514,7 +1762,9 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           ))}
                         </div>
                         <div className="space-y-3 rounded-xl border border-stone-200 p-4">
-                          <p className="font-bold">Room #{activeBooking.roomNumber} Next Status</p>
+                          <p className="font-bold">
+                            #{activeBooking.roomNumber} · {t('common.status')}
+                          </p>
                           <div className="grid grid-cols-2 gap-2">
                             {(['Available', 'Maintenance'] as const).map((st) => (
                               <button
@@ -1527,7 +1777,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                                     : 'border-stone-200'
                                 }`}
                               >
-                                {st}
+                                {tRoomStatus(st, language)}
                               </button>
                             ))}
                           </div>
@@ -1541,7 +1791,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                               />
                               <span>
                                 <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
-                                Acknowledge remaining balance {formatINR(activeTotals.balanceDue)} on checkout
+                                {t('common.balanceDue')}: {formatINR(activeTotals.balanceDue)}
                               </span>
                             </label>
                           )}
@@ -1553,14 +1803,14 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                           onClick={() => setStep(5)}
                           className="rounded-xl border border-stone-200 px-4 py-2 font-bold"
                         >
-                          Back
+                          ←
                         </button>
                         <button
                           type="button"
                           onClick={handleFinalizeCheckout}
                           className="inline-flex items-center gap-2 rounded-xl bg-[#c79a55] px-6 py-3 font-bold text-[#102820]"
                         >
-                          <Sparkles className="h-4 w-4" /> Complete Checkout &amp; Generate Bill
+                          <Sparkles className="h-4 w-4" /> {checkoutSteps[5].label}
                         </button>
                       </div>
                     </section>
@@ -1572,432 +1822,214 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
 
           {/* 6. GUEST RECORDS */}
           {nav === 'guestRecords' && (
-            <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
+            <section className="rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs sm:p-6">
               <h2 className="font-display text-2xl font-bold text-[#102820]">
-                All Guest Stay Records ({bookings.length})
+                {t('checkout.nav.guestRecords')} ({bookings.length})
               </h2>
               <div className="mt-4 flex flex-wrap gap-2">
-                <div className="relative min-w-[260px] flex-1">
+                <div className="relative min-w-[220px] flex-1">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
                   <input
                     value={guestSearch}
                     onChange={(e) => setGuestSearch(e.target.value)}
-                    placeholder="Search guest name, booking ID, phone or room"
+                    placeholder={t('bookings.searchPlaceholder')}
                     className="h-10 w-full rounded-xl border border-stone-300 pl-9 pr-3 text-xs"
                   />
                 </div>
               </div>
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
+                <table className="w-full min-w-[600px] border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase text-stone-500">
-                      <th className="p-3">Booking ID</th>
-                      <th className="p-3">Guest</th>
-                      <th className="p-3">Phone / City</th>
-                      <th className="p-3">ID Proof</th>
-                      <th className="p-3">Room</th>
-                      <th className="p-3">Dates</th>
-                      <th className="p-3">Status</th>
-                      <th className="p-3 text-right">Action</th>
+                      <th className="px-2.5 py-2.5">ID</th>
+                      <th className="px-2.5 py-2.5">{t('common.guest')}</th>
+                      <th className="px-2.5 py-2.5">{t('common.phone')}</th>
+                      <th className="px-2.5 py-2.5">{t('checkin.idTypeLabel')}</th>
+                      <th className="px-2.5 py-2.5">{t('common.room')}</th>
+                      <th className="px-2.5 py-2.5">{t('common.date')}</th>
+                      <th className="px-2.5 py-2.5">{t('common.status')}</th>
+                      <th className="px-2.5 py-2.5 text-right">{t('common.actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100">
-                    {bookings.filter((b) => {
-                      const q = guestSearch.trim().toLowerCase();
-                      return !q || `${b.guest.fullName} ${b.bookingCode} ${b.guest.phone} ${b.roomNumber}`.toLowerCase().includes(q);
-                    }).map((b) => (
-                      <tr key={b.id}>
-                        <td className="p-3 font-mono font-bold">{b.bookingCode}</td>
-                        <td className="p-3 font-bold text-[#102820]">{b.guest.fullName}</td>
-                        <td className="p-3 text-stone-600">
-                          {b.guest.phone} {b.guest.city ? `· ${b.guest.city}` : ''}
-                        </td>
-                        <td className="p-3 text-stone-600">
-                          {b.guest.idType ? `${b.guest.idType} *${b.guest.idLastFour}` : 'Pending'}
-                        </td>
-                        <td className="p-3 font-bold">#{b.roomNumber}</td>
-                        <td className="p-3">
-                          {b.checkInDate} → {b.checkOutDate}
-                        </td>
-                        <td className="p-3">
-                          <BookingStatusBadge status={b.status} />
-                        </td>
-                        <td className="p-3 text-right">
-                          <button type="button" onClick={() => { setSelectedBookingId(b.id); setNav('checkout'); }}
-                            className="rounded-lg border border-stone-300 px-3 py-1.5 font-bold">View Details</button>
-                        </td>
-                      </tr>
-                    ))}
+                    {bookings
+                      .filter((b) => {
+                        const q = guestSearch.trim().toLowerCase();
+                        return (
+                          !q ||
+                          `${b.guest.fullName} ${b.bookingCode} ${b.guest.phone} ${b.roomNumber}`
+                            .toLowerCase()
+                            .includes(q)
+                        );
+                      })
+                      .map((b) => (
+                        <tr key={b.id}>
+                          <td className="px-2.5 py-2.5 font-mono font-bold whitespace-nowrap">{b.bookingCode}</td>
+                          <td className="px-2.5 py-2.5 font-bold text-[#102820]">{b.guest.fullName}</td>
+                          <td className="px-2.5 py-2.5 text-stone-600">
+                            {b.guest.phone} {b.guest.city ? `· ${b.guest.city}` : ''}
+                          </td>
+                          <td className="px-2.5 py-2.5 text-stone-600">
+                            {b.guest.idType
+                              ? `${b.guest.idType} *${b.guest.idLastFour}`
+                              : t('common.pending')}
+                          </td>
+                          <td className="px-2.5 py-2.5 font-bold whitespace-nowrap">#{b.roomNumber}</td>
+                          <td className="px-2.5 py-2.5 whitespace-nowrap">
+                            {b.checkInDate} → {b.checkOutDate}
+                          </td>
+                          <td className="px-2.5 py-2.5">
+                            <BookingStatusBadge status={b.status} />
+                          </td>
+                          <td className="px-2.5 py-2.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => startCheckoutForBooking(b)}
+                              className="whitespace-nowrap rounded-lg border border-stone-300 px-2.5 py-1.5 font-bold"
+                            >
+                              {t('requests.viewDetails')}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>
             </section>
           )}
 
-          {/* Unified Billing & Payments */}
+          {/* UNIFIED BILLING & PAYMENTS (WITH RESTAURANT RECORDS + DISH PHOTOGRAPHS) */}
           {nav === 'billing' && (
             <section className="space-y-5">
-              <div className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
+              <div className="rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-2xl font-bold text-[#102820]">Billing &amp; Payments</h2>
-                    <p className="text-xs text-stone-500">Create and review room, food or combined folios.</p>
+                    <h2 className="font-display text-2xl font-bold text-[#102820]">
+                      {t('checkout.billingSection.title')}
+                    </h2>
+                    <p className="text-xs text-stone-500">
+                      {t('checkout.billingSection.subtitle')}
+                    </p>
                   </div>
+                  <div className="flex flex-wrap rounded-xl border border-stone-200 bg-[#faf8f3] p-1">
+                    {(['room', 'restaurant', 'combined'] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setBillingTab(tab)}
+                        className={`rounded-lg px-3 py-2 text-xs font-bold ${
+                          billingTab === tab ? 'bg-[#183a31] text-white' : 'text-stone-600'
+                        }`}
+                      >
+                        {tab === 'room'
+                          ? t('checkout.billingSection.roomBill')
+                          : tab === 'restaurant'
+                            ? t('checkout.billingSection.restaurantBill')
+                            : t('checkout.billingSection.combinedBill')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-5 grid gap-3 md:grid-cols-[1fr_auto]">
+                  <select
+                    value={billingBookingId}
+                    onChange={(e) => setBillingBookingId(e.target.value)}
+                    className="h-11 rounded-xl border border-stone-300 px-3 text-xs"
+                  >
+                    <option value="">{t('checkout.billingSection.selectGuest')}</option>
+                    {bookings
+                      .filter((b) => b.status !== 'Cancelled')
+                      .map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.guest.fullName} · {b.bookingCode} · #{b.roomNumber}
+                        </option>
+                      ))}
+                  </select>
                   <button
                     type="button"
-                    onClick={() => openCreateBill('combined')}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#102820] px-5 py-2.5 text-xs font-bold text-[#e2c283] shadow-xs hover:bg-[#183a31] cursor-pointer"
+                    onClick={() => {
+                      const booking = bookings.find((b) => b.id === billingBookingId);
+                      if (!booking) {
+                        setFeedback({
+                          type: 'err',
+                          text: t('checkout.billingSection.selectGuest'),
+                        });
+                        return;
+                      }
+                      const existingIndex = bills.findIndex((b) => b.bookingId === booking.id);
+                      const unpaidOrders = foodOrders.filter(
+                        (o) =>
+                          o.bookingId === booking.id &&
+                          o.paymentStatus !== 'Paid' &&
+                          !o.addedToRoomBill
+                      );
+                      const foodItems =
+                        billingTab === 'restaurant' || billingTab === 'combined'
+                          ? unpaidOrders.flatMap((o) =>
+                              o.items.map((it) => ({
+                                id: `li-${o.id}-${it.menuItemId}`,
+                                description: `${it.name} (${o.orderCode})`,
+                                type: 'food' as const,
+                                quantity: it.quantity,
+                                unitPrice: it.unitPrice,
+                                orderId: o.id,
+                              }))
+                            )
+                          : [];
+                      const roomBill =
+                        existingIndex >= 0
+                          ? bills[existingIndex]
+                          : {
+                              id: `bill-${Date.now()}`,
+                              invoiceNumber: `INV-${Math.floor(1000 + Math.random() * 8999)}`,
+                              bookingId: booking.id,
+                              roomNumber: booking.roomNumber,
+                              guestName: booking.guest.fullName,
+                              guestPhone: booking.guest.phone,
+                              billDate: today,
+                              nights: 1,
+                              roomRatePerNight: booking.nightlyRateSnapshot,
+                              items: [],
+                              discountAmount: 0,
+                              taxPercent: settings.defaultTaxPercent,
+                              amountPaid: booking.advancePaid || 0,
+                              paymentStatus: 'Pending' as const,
+                            };
+                      const nextBill: Bill = {
+                        ...roomBill,
+                        billType: billingTab,
+                        items:
+                          billingTab === 'room'
+                            ? (roomBill.items || []).filter((it) => it.type !== 'food')
+                            : billingTab === 'restaurant'
+                              ? foodItems
+                              : [
+                                  ...(roomBill.items || []).filter((it) => it.type !== 'food'),
+                                  ...foodItems,
+                                ],
+                        roomRatePerNight:
+                          billingTab === 'restaurant' ? 0 : booking.nightlyRateSnapshot,
+                        nights: billingTab === 'restaurant' ? 0 : roomBill.nights,
+                      };
+                      upsertBill(nextBill);
+                      setInvoiceTarget({ bill: nextBill, booking });
+                      setFeedback({
+                        type: 'ok',
+                        text: `${booking.guest.fullName} — ${nextBill.invoiceNumber}`,
+                      });
+                    }}
+                    className="h-11 rounded-xl bg-[#183a31] px-5 text-xs font-bold text-white"
                   >
-                    <Plus className="h-4 w-4" /> Create New Bill
+                    {t('checkout.billingSection.createBill')}
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
-                <h3 className="font-display text-xl text-[#102820]">All Bills ({bills.length})</h3>
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full min-w-[760px] text-left text-xs">
-                    <thead><tr className="border-b bg-[#faf7f1] text-[10px] uppercase text-stone-500">
-                      <th className="p-3">Invoice</th><th className="p-3">Guest</th><th className="p-3">Booking / Room</th>
-                      <th className="p-3">Bill Type</th><th className="p-3">Status</th><th className="p-3">Total</th>
-                      <th className="p-3">Paid</th><th className="p-3">Pending</th><th className="p-3">Payment</th><th className="p-3 text-right">Actions</th>
-                    </tr></thead>
-                    <tbody className="divide-y divide-stone-100">
-                      {bills.map((bill) => {
-                        const totals = calculateBillTotals(bill);
-                        const booking = bookings.find((b) => b.id === bill.bookingId);
-                        return (
-                          <tr key={bill.id}>
-                            <td className="p-3 font-mono font-bold">{bill.invoiceNumber}</td>
-                            <td className="p-3 font-bold">{bill.guestName}</td>
-                            <td className="p-3">{booking?.bookingCode || (bill.roomNumber === 'RESTAURANT' ? 'Restaurant' : `#${bill.roomNumber}`)}</td>
-                            <td className="p-3 capitalize">{bill.billType === 'restaurant' ? 'Food Bill' : bill.billType === 'room' ? 'Room Bill' : 'Combined'}</td>
-                            <td className="p-3">
-                              <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${bill.billStatus === 'Draft' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'}`}>
-                                {bill.billStatus || 'Generated'}
-                              </span>
-                            </td>
-                            <td className="p-3 font-bold">{formatINR(totals.grandTotal)}</td>
-                            <td className="p-3">{formatINR(bill.amountPaid)}</td>
-                            <td className="p-3">{formatINR(totals.balanceDue)}</td>
-                            <td className="p-3"><PaymentStatusBadge status={totals.derivedStatus} /></td>
-                            <td className="p-3 text-right">
-                              <div className="inline-flex items-center gap-1.5">
-                                {bill.billStatus === 'Draft' && (
-                                  <button type="button" onClick={() => openCreateBill(bill.billType || 'combined', bill)}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-stone-300 px-2.5 py-1.5 font-bold cursor-pointer">
-                                    <Edit3 className="h-3 w-3" /> Edit
-                                  </button>
-                                )}
-                                <button type="button" onClick={() => setInvoiceTarget({ bill, booking })}
-                                  className="rounded-lg border border-stone-300 px-3 py-1.5 font-bold cursor-pointer">View / Print</button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                      {bills.length === 0 && (
-                        <tr>
-                          <td colSpan={10} className="p-6 text-center text-stone-500">
-                            No bills created yet. Click &ldquo;Create New Bill&rdquo; to start.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* 7. ROOM BILLS */}
-          {nav === 'roomBills' && (
-            <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-2xl font-bold text-[#102820]">
-                  Individual Room Bills
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => openCreateBill('room')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#102820] px-4 py-2 text-xs font-bold text-[#e2c283] hover:bg-[#183a31] cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" /> Create New Bill
-                </button>
-              </div>
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase text-stone-500">
-                      <th className="p-3">Invoice #</th>
-                      <th className="p-3">Guest Name</th>
-                      <th className="p-3">Room</th>
-                      <th className="p-3 text-right">Room Charges</th>
-                      <th className="p-3 text-right">Paid</th>
-                      <th className="p-3 text-right">Balance</th>
-                      <th className="p-3">Status</th>
-                      <th className="p-3 text-right">View</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-100">
-                    {bills
-                      .filter((b) => b.nights > 0 || Boolean(b.bookingId))
-                      .map((bill) => {
-                        const totals = calculateBillTotals(bill);
-                        const bk = bookings.find((b) => b.id === bill.bookingId);
-                        return (
-                          <tr key={bill.id}>
-                            <td className="p-3 font-mono font-bold">{bill.invoiceNumber}</td>
-                            <td className="p-3 font-bold">{bill.guestName}</td>
-                            <td className="p-3">#{bill.roomNumber}</td>
-                            <td className="p-3 text-right font-semibold">
-                              {formatINR(totals.roomTotal)}
-                            </td>
-                            <td className="p-3 text-right text-emerald-800">
-                              {formatINR(bill.amountPaid)}
-                            </td>
-                            <td className="p-3 text-right font-bold text-rose-700">
-                              {formatINR(totals.balanceDue)}
-                            </td>
-                            <td className="p-3">
-                              <PaymentStatusBadge status={totals.derivedStatus} />
-                            </td>
-                            <td className="p-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => setInvoiceTarget({ bill, booking: bk })}
-                                className="rounded-lg bg-[#102820] px-2.5 py-1 text-[11px] font-bold text-[#e2c283]"
-                              >
-                                View Invoice
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
-
-          {/* 8. RESTAURANT BILLS */}
-          {nav === 'restaurantBills' && (
-            <section className="space-y-4 rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-2xl font-bold text-[#102820]">
-                  Restaurant Orders &amp; Standalone Food Bills
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => openCreateBill('restaurant')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#102820] px-4 py-2 text-xs font-bold text-[#e2c283] hover:bg-[#183a31] cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" /> Create New Bill
-                </button>
-              </div>
-              {bills.filter((b) => b.billType === 'restaurant').length > 0 && (
-                <div className="overflow-x-auto rounded-xl border border-stone-200">
-                  <table className="w-full border-collapse text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase text-stone-500">
-                        <th className="p-3">Invoice #</th>
-                        <th className="p-3">Guest</th>
-                        <th className="p-3">Items</th>
-                        <th className="p-3 text-right">Total</th>
-                        <th className="p-3">Status</th>
-                        <th className="p-3 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-100">
-                      {bills
-                        .filter((b) => b.billType === 'restaurant')
-                        .map((bill) => {
-                          const totals = calculateBillTotals(bill);
-                          const bk = bookings.find((b) => b.id === bill.bookingId);
-                          return (
-                            <tr key={bill.id}>
-                              <td className="p-3 font-mono font-bold">{bill.invoiceNumber}</td>
-                              <td className="p-3 font-bold">{bill.guestName}</td>
-                              <td className="p-3">
-                                {bill.items.map((i) => `${i.description} ×${i.quantity}`).join(', ')}
-                              </td>
-                              <td className="p-3 text-right font-bold">{formatINR(totals.grandTotal)}</td>
-                              <td className="p-3">
-                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${bill.billStatus === 'Draft' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'}`}>
-                                  {bill.billStatus || 'Generated'}
-                                </span>
-                              </td>
-                              <td className="p-3 text-right">
-                                <div className="inline-flex items-center gap-1.5">
-                                  {bill.billStatus === 'Draft' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => openCreateBill('restaurant', bill)}
-                                      className="rounded-lg border border-stone-300 px-2.5 py-1 text-[11px] font-bold cursor-pointer"
-                                    >
-                                      Edit Draft
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => setInvoiceTarget({ bill, booking: bk })}
-                                    className="rounded-lg bg-[#102820] px-2.5 py-1 text-[11px] font-bold text-[#e2c283] cursor-pointer"
-                                  >
-                                    View / Print
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <div className="grid gap-4 md:grid-cols-2">
-                {unbilledOrders.map((ord) => (
-                  <div
-                    key={ord.id}
-                    className="rounded-xl border border-stone-200 bg-[#fbfaf7] p-4 text-xs"
-                  >
-                    <div className="flex justify-between">
-                      <p className="font-bold text-[#102820]">
-                        {ord.orderCode} · {ord.customerName}
-                      </p>
-                      <span className="font-bold text-[#9b763f]">{formatINR(ord.totalAmount)}</span>
-                    </div>
-                    <p className="mt-1 text-stone-600">
-                      {ord.items.map((i) => `${i.name} ×${i.quantity}`).join(', ')}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const created = generateRestaurantBill(ord.id);
-                        setInvoiceTarget({ bill: created, booking: null });
-                        setFeedback({
-                          type: 'ok',
-                          text: `Generated restaurant bill ${created.invoiceNumber}.`,
-                        });
-                      }}
-                      className="mt-3 rounded-lg bg-[#102820] px-3 py-1.5 font-bold text-[#e2c283]"
-                    >
-                      <FileSpreadsheet className="mr-1 inline h-3.5 w-3.5" /> Generate Restaurant Bill
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              <div className="overflow-x-auto pt-2">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase text-stone-500">
-                      <th className="p-3">Order ID</th>
-                      <th className="p-3">Customer</th>
-                      <th className="p-3">Items</th>
-                      <th className="p-3 text-right">Total</th>
-                      <th className="p-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-100">
-                    {foodOrders.map((o) => (
-                      <tr key={o.id}>
-                        <td className="p-3 font-mono font-bold">{o.orderCode}</td>
-                        <td className="p-3 font-bold">{o.customerName}</td>
-                        <td className="p-3">{o.items.map((i) => `${i.name} ×${i.quantity}`).join(', ')}</td>
-                        <td className="p-3 text-right font-bold">{formatINR(o.totalAmount)}</td>
-                        <td className="p-3">
-                          <PaymentStatusBadge status={o.paymentStatus} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
-
-          {/* 9. COMBINED BILLS */}
-          {nav === 'combinedBills' && (
-            <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-2xl font-bold text-[#102820]">
-                  Combined Room &amp; Restaurant Folios
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => openCreateBill('combined')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#102820] px-4 py-2 text-xs font-bold text-[#e2c283] hover:bg-[#183a31] cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" /> Create New Bill
-                </button>
-              </div>
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase text-stone-500">
-                      <th className="p-3">Invoice #</th>
-                      <th className="p-3">Guest &amp; Room</th>
-                      <th className="p-3 text-right">Room + Services</th>
-                      <th className="p-3 text-right">Food</th>
-                      <th className="p-3 text-right">Grand Total</th>
-                      <th className="p-3 text-right">Balance</th>
-                      <th className="p-3 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-100">
-                    {bills
-                      .filter((b) => Boolean(b.bookingId))
-                      .map((bill) => {
-                        const t = calculateBillTotals(bill);
-                        const bk = bookings.find((b) => b.id === bill.bookingId);
-                        return (
-                          <tr key={bill.id}>
-                            <td className="p-3 font-mono font-bold">{bill.invoiceNumber}</td>
-                            <td className="p-3 font-bold">
-                              {bill.guestName} (#{bill.roomNumber})
-                            </td>
-                            <td className="p-3 text-right">
-                              {formatINR(t.roomTotal + t.serviceTotal)}
-                            </td>
-                            <td className="p-3 text-right">{formatINR(t.foodTotal)}</td>
-                            <td className="p-3 text-right font-bold">{formatINR(t.grandTotal)}</td>
-                            <td className="p-3 text-right font-bold text-rose-700">
-                              {formatINR(t.balanceDue)}
-                            </td>
-                            <td className="p-3 text-right">
-                              <button
-                                type="button"
-                                onClick={() => setInvoiceTarget({ bill, booking: bk })}
-                                className="rounded-lg bg-[#102820] px-2.5 py-1 text-[11px] font-bold text-[#e2c283]"
-                              >
-                                View Combined Bill
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
-
-          {/* 10. BILLING HISTORY */}
-          {nav === 'billingHistory' && (
-            <CheckoutHistorySection
-              checkoutHistory={checkoutHistory}
-              bills={bills}
-              bookings={bookings}
-              onViewInvoice={(bill, booking) => setInvoiceTarget({ bill, booking })}
-            />
-          )}
-
-          {/* 11. PAYMENTS */}
-          {nav === 'payments' && (
-            <div className="space-y-6">
+              {/* Standalone Payment Recorder */}
               <form
                 onSubmit={handleStandalonePayment}
-                className="grid gap-3 rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs text-xs sm:grid-cols-5"
+                className="grid gap-3 rounded-2xl border border-[#e6dfd2] bg-white p-5 text-xs shadow-xs sm:grid-cols-5"
               >
                 <select
                   value={paymentBillId || (bills[0]?.id ?? '')}
@@ -2006,7 +2038,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                 >
                   {bills.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.invoiceNumber} — {b.guestName} (Due:{' '}
+                      {b.invoiceNumber} — {b.guestName} ({t('common.balanceDue')}:{' '}
                       {formatINR(calculateBillTotals(b).balanceDue)})
                     </option>
                   ))}
@@ -2016,7 +2048,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                   min={1}
                   value={standaloneAmt}
                   onChange={(e) => setStandaloneAmt(e.target.value)}
-                  placeholder="Amount ₹"
+                  placeholder="₹"
                   className="h-10 rounded-xl border border-stone-200 px-3"
                 />
                 <select
@@ -2026,7 +2058,7 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                 >
                   {PAYMENT_METHODS.map((m) => (
                     <option key={m} value={m}>
-                      {m}
+                      {tPaymentMethod(m, language)}
                     </option>
                   ))}
                 </select>
@@ -2034,53 +2066,168 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                   type="submit"
                   className="h-10 rounded-xl bg-[#102820] font-bold text-[#e2c283]"
                 >
-                  Record Payment
+                  {checkoutSteps[4].label}
                 </button>
               </form>
 
-              <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs">
-                <h2 className="font-display text-2xl font-bold text-[#102820]">
-                  Payment Receipts ({payments.length})
-                </h2>
+              {/* Billing History Table */}
+              <div className="rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs sm:p-6">
+                <h3 className="font-display text-xl font-bold text-[#102820]">
+                  {t('checkout.billingSection.billingHistory')}
+                </h3>
                 <div className="mt-4 overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-xs">
+                  <table className="w-full min-w-[620px] text-left text-xs">
                     <thead>
-                      <tr className="border-b border-stone-200 bg-[#faf7f0] text-[10px] font-bold uppercase text-stone-500">
-                        <th className="p-3">Receipt</th>
-                        <th className="p-3">Method</th>
-                        <th className="p-3">Amount</th>
-                        <th className="p-3">Reference</th>
-                        <th className="p-3">Status</th>
+                      <tr className="border-b bg-[#faf7f1] text-[10px] uppercase text-stone-500">
+                        <th className="px-2.5 py-2.5">{t('billing.billNumber')}</th>
+                        <th className="px-2.5 py-2.5">{t('common.guest')}</th>
+                        <th className="px-2.5 py-2.5">{t('common.booking')}</th>
+                        <th className="px-2.5 py-2.5">{t('common.total')}</th>
+                        <th className="px-2.5 py-2.5">{t('common.amountPaid')}</th>
+                        <th className="px-2.5 py-2.5">{t('common.balanceDue')}</th>
+                        <th className="px-2.5 py-2.5">{t('common.status')}</th>
+                        <th className="px-2.5 py-2.5 text-right">{t('common.actions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100">
-                      {payments.map((p) => (
-                        <tr key={p.id}>
-                          <td className="p-3 font-mono font-bold">{p.paymentCode}</td>
-                          <td className="p-3">{p.method}</td>
-                          <td className="p-3 font-bold text-emerald-800">{formatINR(p.amount)}</td>
-                          <td className="p-3 font-mono">{p.transactionRef || 'Counter'}</td>
-                          <td className="p-3">
-                            <PaymentStatusBadge status={p.status} />
-                          </td>
-                        </tr>
-                      ))}
+                      {bills.map((bill) => {
+                        const totals = calculateBillTotals(bill);
+                        const booking = bookings.find((b) => b.id === bill.bookingId);
+                        return (
+                          <tr key={bill.id}>
+                            <td className="px-2.5 py-2.5 font-bold whitespace-nowrap">{bill.invoiceNumber}</td>
+                            <td className="px-2.5 py-2.5">{bill.guestName}</td>
+                            <td className="px-2.5 py-2.5 whitespace-nowrap">{booking?.bookingCode || bill.bookingId || '—'}</td>
+                            <td className="px-2.5 py-2.5 font-bold whitespace-nowrap">{formatINR(totals.grandTotal)}</td>
+                            <td className="px-2.5 py-2.5 whitespace-nowrap">{formatINR(bill.amountPaid)}</td>
+                            <td className="px-2.5 py-2.5 whitespace-nowrap">{formatINR(totals.balanceDue)}</td>
+                            <td className="px-2.5 py-2.5">
+                              <PaymentStatusBadge status={totals.derivedStatus} />
+                            </td>
+                            <td className="px-2.5 py-2.5 text-right">
+                              <button
+                                type="button"
+                                onClick={() => setInvoiceTarget({ bill, booking })}
+                                className="whitespace-nowrap rounded-lg border border-stone-300 px-2.5 py-1.5 font-bold"
+                              >
+                                {t('checkout.overviewPanels.viewBill')}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
-              </section>
-            </div>
+              </div>
+
+              {/* Restaurant Records with Live Dish Photographs */}
+              <div className="rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs sm:p-6">
+                <h3 className="font-display text-xl font-bold text-[#102820]">
+                  {t('checkout.billingSection.restaurantOrdersTitle')} ({foodOrders.length})
+                </h3>
+                <div className="mt-4 grid gap-4 md:grid-cols-2">
+                  {foodOrders.map((ord) => (
+                    <div
+                      key={ord.id}
+                      className="rounded-xl border border-stone-200 bg-[#fbfaf7] p-4 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-2.5">
+                        <div>
+                          <p className="font-bold text-[#102820]">
+                            {ord.orderCode} · {ord.customerName}
+                          </p>
+                          <p className="text-[11px] text-stone-500">
+                            {tOrderType(ord.orderType, language)}
+                            {ord.roomNumber ? ` · #${ord.roomNumber}` : ''}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <PaymentStatusBadge status={ord.paymentStatus} />
+                          <p className="mt-1 font-bold text-[#102820]">
+                            {formatINR(ord.totalAmount)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <ul className="mt-2.5 space-y-1.5">
+                        {ord.items.map((it, idx) => {
+                          const menuItem = foodMenu.find((m) => m.id === it.menuItemId);
+                          const photoUrl = menuItem
+                            ? resolveFoodPhotoUrl(menuItem, customPhotoOverrides)
+                            : resolveFoodPhotoUrl({ id: it.menuItemId }, customPhotoOverrides);
+                          const dishLabel = menuItem ? tDishName(menuItem, language) : it.name;
+
+                          return (
+                            <li
+                              key={`${it.menuItemId}-${idx}`}
+                              className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5"
+                            >
+                              <span className="flex min-w-0 items-center gap-2">
+                                {photoUrl ? (
+                                  <img
+                                    src={photoUrl}
+                                    alt={dishLabel}
+                                    className="h-7 w-7 shrink-0 rounded-md object-cover"
+                                  />
+                                ) : (
+                                  <UtensilsCrossed className="h-4 w-4 shrink-0 text-[#9b763f]" />
+                                )}
+                                <span className="truncate font-semibold">
+                                  {dishLabel} × {it.quantity}
+                                </span>
+                              </span>
+                              <span className="shrink-0 font-bold">
+                                {formatINR(it.quantity * it.unitPrice)}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+
+                      {!ord.addedToRoomBill && !ord.billId && ord.status !== 'Cancelled' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const created = generateRestaurantBill(ord.id);
+                            setInvoiceTarget({ bill: created, booking: null });
+                            setFeedback({
+                              type: 'ok',
+                              text: `${created.invoiceNumber}`,
+                            });
+                          }}
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#102820] px-3 py-1.5 font-bold text-[#e2c283]"
+                        >
+                          <FileSpreadsheet className="h-3.5 w-3.5" />{' '}
+                          {t('checkout.billingSection.createBill')}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
           )}
 
-          {/* 12. NOTIFICATIONS */}
+          {/* BILLING HISTORY */}
+          {nav === 'billingHistory' && (
+            <CheckoutHistorySection
+              checkoutHistory={checkoutHistory}
+              bills={bills}
+              bookings={bookings}
+              onViewInvoice={(bill, booking) => setInvoiceTarget({ bill, booking })}
+            />
+          )}
+
+          {/* NOTIFICATIONS */}
           {nav === 'notifications' && (
-            <section className="rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs text-xs">
+            <section className="rounded-2xl border border-[#e6dfd2] bg-white p-5 text-xs shadow-xs sm:p-6">
               <h2 className="font-display text-2xl font-bold text-[#102820]">
-                Front Desk Notifications ({checkoutNotifications.length})
+                {t('checkout.nav.notifications')} ({checkoutNotifications.length})
               </h2>
               <div className="mt-4 divide-y divide-stone-100">
                 {checkoutNotifications.map((n) => (
-                  <div key={n.id} className="flex items-center justify-between py-3">
+                  <div key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                     <div>
                       <p className="font-bold text-[#102820]">{n.title}</p>
                       <p className="text-stone-600">{n.message}</p>
@@ -2091,72 +2238,139 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
                         onClick={() => markNotificationRead(n.id)}
                         className="rounded-lg border border-stone-200 px-2.5 py-1 font-bold"
                       >
-                        Mark Read
+                        {t('notifications.markRead')}
                       </button>
                     )}
                   </div>
                 ))}
+                {checkoutNotifications.length === 0 && (
+                  <p className="py-6 text-center text-stone-500">{t('notifications.empty')}</p>
+                )}
               </div>
             </section>
           )}
 
-          {/* 13. PROFILE */}
+          {/* PROFILE */}
           {nav === 'profile' && (
-            <section className="grid max-w-4xl gap-5 rounded-2xl border border-[#e6dfd2] bg-white p-6 shadow-xs md:grid-cols-[220px_1fr]">
+            <section className="grid max-w-4xl gap-5 rounded-2xl border border-[#e6dfd2] bg-white p-5 shadow-xs sm:p-6 md:grid-cols-[220px_1fr]">
               <div className="text-center">
                 <div className="mx-auto h-40 w-40 overflow-hidden rounded-2xl border border-[#d5ad67]/40 bg-[#f4efe4]">
-                  {checkoutProfile.photo
-                    ? <img src={checkoutProfile.photo} alt={user.name} className="h-full w-full object-cover" />
-                    : <div className="grid h-full place-items-center text-4xl font-bold text-[#183a31]">{user.name.charAt(0)}</div>}
+                  {checkoutProfile.photo ? (
+                    <img
+                      src={checkoutProfile.photo}
+                      alt={user.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="grid h-full place-items-center text-4xl font-bold text-[#183a31]">
+                      {user.name.charAt(0)}
+                    </div>
+                  )}
                 </div>
                 <label className="mt-3 inline-block cursor-pointer rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold">
-                  Upload Photo
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = () => setCheckoutProfile((p: typeof checkoutProfile) => ({ ...p, photo: String(reader.result) }));
-                    reader.readAsDataURL(file);
-                  }} />
+                  {t('kitchen.uploadPhoto')}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () =>
+                        setCheckoutProfile((p: typeof checkoutProfile) => ({
+                          ...p,
+                          photo: String(reader.result),
+                        }));
+                      reader.readAsDataURL(file);
+                    }}
+                  />
                 </label>
-                {checkoutProfile.photo && <button type="button" onClick={() => setCheckoutProfile((p: typeof checkoutProfile) => ({ ...p, photo: '' }))} className="ml-2 text-xs font-bold text-rose-700">Remove</button>}
+                {checkoutProfile.photo && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCheckoutProfile((p: typeof checkoutProfile) => ({ ...p, photo: '' }))
+                    }
+                    className="ml-2 text-xs font-bold text-rose-700"
+                  >
+                    {t('kitchen.remove')}
+                  </button>
+                )}
               </div>
               <div>
-                <div className="flex items-center justify-between border-b border-[#eee6d8] pb-3">
-                  <h2 className="font-display text-2xl font-bold text-[#102820]">Checkout Staff Profile</h2>
-                  <button type="button" onClick={() => setProfileEditing((v) => !v)} className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold">
-                    {profileEditing ? 'Cancel' : 'Edit Profile'}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eee6d8] pb-3">
+                  <h2 className="font-display text-2xl font-bold text-[#102820]">
+                    {t('checkout.profileTitle')}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setProfileEditing((v) => !v)}
+                    className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-bold"
+                  >
+                    {profileEditing ? t('common.cancel') : t('kitchen.editProfile')}
                   </button>
                 </div>
                 {profileEditing ? (
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     {[
-                      ['fullName', user.name], ['staffId', checkoutProfile.staffId || 'CHK-001'],
-                      ['designation', checkoutProfile.designation || 'Checkout Staff'], ['department', checkoutProfile.department || 'Front Office'],
-                      ['phone', checkoutProfile.phone || user.username], ['dateJoined', checkoutProfile.dateJoined || '2024-01-01'],
-                    ].map(([key, value]) => (
-                      <label key={key} className="text-[11px] font-semibold capitalize text-stone-500">
-                        {key.replace(/([A-Z])/g, ' $1')}
-                        <input value={checkoutProfile[key] ?? value} onChange={(e) => setCheckoutProfile((p: typeof checkoutProfile) => ({ ...p, [key]: e.target.value }))}
-                          className="mt-1 h-10 w-full rounded-lg border border-stone-300 px-3 text-xs text-[#102820]" />
+                      ['fullName', t('common.name'), user.name],
+                      ['staffId', 'Staff ID', checkoutProfile.staffId || 'CHK-001'],
+                      ['designation', 'Role', checkoutProfile.designation || t('checkout.portalTitle')],
+                      ['department', 'Department', checkoutProfile.department || 'Front Office'],
+                      ['phone', t('common.phone'), checkoutProfile.phone || user.username],
+                      ['dateJoined', t('common.date'), checkoutProfile.dateJoined || '2024-01-01'],
+                    ].map(([key, label, value]) => (
+                      <label key={key} className="text-[11px] font-semibold text-stone-500">
+                        {label}
+                        <input
+                          value={checkoutProfile[key] ?? value}
+                          onChange={(e) =>
+                            setCheckoutProfile((p: typeof checkoutProfile) => ({
+                              ...p,
+                              [key]: e.target.value,
+                            }))
+                          }
+                          className="mt-1 h-10 w-full rounded-lg border border-stone-300 px-3 text-xs text-[#102820]"
+                        />
                       </label>
                     ))}
                   </div>
                 ) : (
                   <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
                     {[
-                      ['Full Name', checkoutProfile.fullName || user.name], ['Staff ID', checkoutProfile.staffId || 'CHK-001'],
-                      ['Designation', checkoutProfile.designation || 'Checkout Staff'], ['Department', checkoutProfile.department || 'Front Office'],
-                      ['Login ID', user.username], ['Phone', checkoutProfile.phone || 'Not provided'],
-                      ['Account Status', 'Active'], ['Date Joined', checkoutProfile.dateJoined || '2024-01-01'],
-                    ].map(([label, value]) => <div key={label} className="rounded-xl bg-[#faf8f3] p-3"><dt className="text-[10px] uppercase text-stone-400">{label}</dt><dd className="mt-1 font-bold text-[#18362e]">{value}</dd></div>)}
+                      [t('common.name'), checkoutProfile.fullName || user.name],
+                      ['Staff ID', checkoutProfile.staffId || 'CHK-001'],
+                      ['Role', checkoutProfile.designation || t('checkout.portalTitle')],
+                      ['Department', checkoutProfile.department || 'Front Office'],
+                      ['Login ID', user.username],
+                      [t('common.phone'), checkoutProfile.phone || t('common.none')],
+                      [t('common.status'), t('common.active')],
+                      ['Joined', checkoutProfile.dateJoined || '2024-01-01'],
+                    ].map(([label, value]) => (
+                      <div key={label} className="rounded-xl bg-[#faf8f3] p-3">
+                        <dt className="text-[10px] uppercase text-stone-400">{label}</dt>
+                        <dd className="mt-1 font-bold text-[#18362e]">{value}</dd>
+                      </div>
+                    ))}
                   </dl>
                 )}
-                {profileEditing && <button type="button" onClick={() => {
-                  localStorage.setItem(`checkout_profile_${user.username}`, JSON.stringify(checkoutProfile));
-                  setProfileEditing(false);
-                  setFeedback({ type: 'ok', text: 'Checkout profile saved.' });
-                }} className="mt-4 rounded-lg bg-[#183a31] px-4 py-2 text-xs font-bold text-white">Save Changes</button>}
+                {profileEditing && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      localStorage.setItem(
+                        `checkout_profile_${user.username}`,
+                        JSON.stringify(checkoutProfile)
+                      );
+                      setProfileEditing(false);
+                      setFeedback({ type: 'ok', text: t('common.saved') });
+                    }}
+                    className="mt-4 rounded-lg bg-[#183a31] px-4 py-2 text-xs font-bold text-white"
+                  >
+                    {t('checkout.saveChanges')}
+                  </button>
+                )}
               </div>
             </section>
           )}
