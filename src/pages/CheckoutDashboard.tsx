@@ -10,7 +10,6 @@ import {
   ClipboardCheck,
   CreditCard,
   Crown,
-  Edit3,
   Eye,
   FileSpreadsheet,
   LayoutDashboard,
@@ -27,7 +26,6 @@ import {
   X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { CreateBillModal, type BillTypeOption } from '../components/CreateBillModal';
 import { IncomingBookingRequests } from '../components/IncomingBookingRequests';
 import { InvoiceModal } from '../components/InvoiceModal';
 import { LanguageTogglePill } from '../components/LanguageTogglePill';
@@ -153,19 +151,12 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [newBookingOpen, setNewBookingOpen] = useState(false);
-  const [createBillOpen, setCreateBillOpen] = useState(false);
-  const [createBillType, setCreateBillType] = useState<BillTypeOption>('restaurant');
-  const [editingBill, setEditingBill] = useState<Bill | null>(null);
+  const [billingTab, setBillingTab] = useState<'room' | 'restaurant' | 'combined'>('room');
+  const [billingBookingId, setBillingBookingId] = useState('');
   const [invoiceTarget, setInvoiceTarget] = useState<{
     bill: Bill;
     booking?: Booking | null;
   } | null>(null);
-
-  const openCreateBill = (type: BillTypeOption, draft?: Bill | null) => {
-    setCreateBillType(type);
-    setEditingBill(draft ?? null);
-    setCreateBillOpen(true);
-  };
 
   // Staff Check-in ID Verification Form State
   const [checkInBookingId, setCheckInBookingId] = useState('');
@@ -2391,32 +2382,6 @@ export const CheckoutDashboard: React.FC<CheckoutDashboardProps> = ({ user }) =>
         payments={payments}
         settings={settings}
         onClose={() => setInvoiceTarget(null)}
-      />
-
-      <CreateBillModal
-        isOpen={createBillOpen}
-        onClose={() => {
-          setCreateBillOpen(false);
-          setEditingBill(null);
-        }}
-        bookings={bookings}
-        rooms={rooms}
-        foodMenu={foodMenu}
-        foodOrders={foodOrders}
-        settings={settings}
-        initialBillType={createBillType}
-        editingBill={editingBill}
-        onSaveBill={(bill, openInvoice) => {
-          upsertBill(bill);
-          setFeedback({
-            type: 'ok',
-            text: `Saved ${bill.billStatus || 'Generated'} ${bill.billType === 'restaurant' ? 'Food' : bill.billType === 'room' ? 'Room' : 'Combined'} bill ${bill.invoiceNumber}.`,
-          });
-          if (openInvoice) {
-            const bk = bookings.find((b) => b.id === bill.bookingId) ?? null;
-            setInvoiceTarget({ bill, booking: bk });
-          }
-        }}
       />
 
       <ExitConfirmationModal

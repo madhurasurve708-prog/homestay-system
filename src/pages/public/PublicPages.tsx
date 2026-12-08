@@ -17,7 +17,7 @@ import {
 import { Link, useSearchParams } from 'react-router-dom';
 import { useHms } from '../../context/HmsContext';
 import { AMENITY_MR, ROOM_DESC_MR } from '../../data/bilingualPublicCopy';
-import { resolveRoomPhotoUrl, VERIFIED_PROPERTY_GALLERY } from '../../data/photoAssets';
+import { PHOTO_ASSETS, resolveRoomPhotoUrl, VERIFIED_PROPERTY_GALLERY } from '../../data/photoAssets';
 import { usePublicBootstrap } from '../../hooks/usePublicBootstrap';
 import { tRoomName } from '../../i18n/labelHelpers';
 import { useTranslation } from '../../i18n/LanguageContext';
